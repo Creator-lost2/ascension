@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+def SRC = rootProject.projectDir.toString() + '/../../android'
+android {
+    namespace 'app.ascension.quotidienne'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+    defaultConfig { applicationId 'app.ascension.quotidienne'; minSdk 24; targetSdk 34; versionCode 3; versionName "1.2" }
+    sourceSets.main {
+        manifest.srcFile "$SRC/AndroidManifest.xml"
+        java.srcDirs = ["$SRC/src"]
+        res.srcDirs = ["$SRC/res"]
+        assets.srcDirs = ["$SRC/assets"]
+    }
+    testOptions.unitTests { includeAndroidResources = true; all { it.systemProperty 'robolectric.logging', 'stdout' } }
+    lint { abortOnError false; htmlReport true; xmlReport true; checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

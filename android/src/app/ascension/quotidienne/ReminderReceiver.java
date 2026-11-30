@@ -44,22 +44,22 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (done >= 3) return;
         int left = 3 - done;
         String q = left > 1 ? "quêtes" : "quête";
-        String body = streak > 0
-                ? "Encore " + left + " " + q + " pour garder ta série de " + streak + " jour" + (streak > 1 ? "s" : "") + "."
-                : "Encore " + left + " " + q + " pour lancer ta série aujourd'hui.";
+        String body = "Quête quotidienne incomplète : encore " + left + " " + q + " avant minuit"
+                + (streak > 0 ? " pour garder ta série de " + streak + " jour" + (streak > 1 ? "s" : "") : "")
+                + ". Sinon, pénalité demain.";
         notify(ctx, body);
     }
 
     static void notify(Context ctx, String body) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Rappels de série", NotificationManager.IMPORTANCE_DEFAULT));
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Messages du Système", NotificationManager.IMPORTANCE_DEFAULT));
         }
         PendingIntent open = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
         b.setSmallIcon(android.R.drawable.star_on)
-         .setContentTitle("Quêtes du jour")
+         .setContentTitle("[ SYSTÈME ]")
          .setContentText(body)
          .setStyle(new Notification.BigTextStyle().bigText(body))
          .setContentIntent(open)

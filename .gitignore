@@ -3,3 +3,7 @@ android/Ascension.apk
 *.jks
 *.keystore
 *.idsig
+tests/android/.gradle/
+tests/android/app/build/
+tests/android/build/
+tests/android/local.properties
