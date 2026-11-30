@@ -1,0 +1,96 @@
+const {chromium,devices}=require('playwright');
+const URL=process.env.URL||'file://'+require('path').resolve(__dirname,'../../wip/ascension-source.html');
+let pass=0,fail=0;const errs=[];const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ✔':'  ✘',m)};
+(async()=>{const b=await chromium.launch();
+async function page(date,init,o={}){const ctx=await b.newContext(o.dev?{...devices[o.dev]}:{viewport:{width:1200,height:900}});const p=await ctx.newPage();
+ p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(new Date(date+'T'+(o.hour||'10')+':00:00'));if(init)await p.addInitScript(init);await p.goto(URL);await p.waitForTimeout(250);return p}
+const drain=async p=>{const out=[];for(let i=0;i<10;i++){if(!(await p.$eval('#sysModal',e=>!e.hidden)))break;out.push(await p.$eval('.syswin',e=>e.innerText.split('\n').filter(Boolean).join(' | ')));await p.click('#sysOk')}return out};
+const T=async(p,s)=>(await p.textContent(s)).trim();
+const N=async(p,s)=>Number((await T(p,s)).split('').filter(ch=>ch>='0'&&ch<='9').join(''));
+const seed=st=>`localStorage.setItem('ascension-v1',${JSON.stringify(st)})`;
+const save=p=>p.evaluate(()=>localStorage.getItem('ascension-v1'));
+const sport=async p=>T(p,'#quests > li:not(.pen) .qname');
+const doQ=async(p,n=3)=>{for(let i=0;i<n;i++){await drain(p);await p.locator('#quests > li:not(.pen) > .check').nth(i).click()}await drain(p)};
+const clearRecovery=st=>{const o=JSON.parse(st);o.recovery=null;return JSON.stringify(o)};
+
+console.log('1. Avant : jeudi et vendredi réussis');
+let p=await page('2026-12-03');await doQ(p);let st=await save(p);await p.context().close();
+p=await page('2026-12-04',seed(st));await doQ(p);ok(await N(p,'#streak')===2,'série 2');
+const nextBefore=await T(p,'#progList details.next summary');st=await save(p);await p.context().close();
+
+console.log('2. Activation le lundi 7 décembre (7 jours)');
+p=await page('2026-12-07',seed(st));await drain(p);
+ok((await T(p,'#healBox')).includes('Convalescence ou blessure'),'proposition d\'activation affichée');
+await p.click('#healStart');let w=await drain(p);
+ok(w.some(x=>x.includes('Mode convalescence activé')&&x.includes('13 décembre')),'fenêtre Système : du 7 au 13 décembre');
+ok(w.some(x=>x.includes('Back / biceps, puis Legs, puis Back / triceps')),'programme adapté annoncé : dos, jambes, dos');
+ok(await T(p,'#dq b')==='Convalescence'&&(await T(p,'#dqText')).includes('Encore 7 jours'),'bandeau : Convalescence, encore 7 jours');
+ok(await sport(p)==='Séance adaptée : Back / biceps','lundi : séance adaptée Back / biceps');
+ok((await T(p,'#quests > li:first-child .qdesc')).includes('séance 1 sur 3'),'séance 1 sur 3');
+ok((await T(p,'#healBox')).includes('0 / 3'),'compteur 0 / 3');
+await p.click('#quests > li:first-child .check');await drain(p);
+ok((await T(p,'#healBox')).includes('1 / 3'),'séance faite → 1 / 3');
+st=await save(p);await p.context().close();
+
+console.log('3. Mardi sans rien faire, puis mercredi');
+p=await page('2026-12-08',seed(st),{hour:'21'});
+ok(!(await p.$('#quests > li.pen')),'pas de pénalité le mardi');
+ok(!(await p.$eval('#dq',e=>e.classList.contains('warn'))),'pas d\'alerte du soir');
+ok(await sport(p)==='Séance adaptée : Legs','mardi : séance adaptée Legs');
+ok(await N(p,'#streak')===2,'série protégée (2)');
+st=await save(p);await p.context().close();
+p=await page('2026-12-09',seed(st));
+ok(!(await p.$('#quests > li.pen')),'pas de pénalité le mercredi non plus');
+ok(await sport(p)==='Séance adaptée : Legs','Legs reportée au mercredi');
+await p.click('#quests > li:first-child .check');await drain(p);st=await save(p);await p.context().close();
+p=await page('2026-12-10',seed(st));
+ok(await sport(p)==='Séance adaptée : Back / triceps','jeudi : Back / triceps (2e séance de dos)');
+await p.click('#quests > li:first-child .check');await drain(p);
+ok((await T(p,'#healBox')).includes('3 / 3'),'3 / 3 séances faites');
+st=await save(p);await p.context().close();
+p=await page('2026-12-11',seed(st));
+const s5=await sport(p);
+ok(!s5.startsWith('Séance')&&['Sommeil','Consignes','Respiration','Mobilité','Préparer'].some(k=>s5.includes(k)),'vendredi : quota atteint → quête de récupération : '+s5);
+ok(await N(p,'#streak')===2,'série toujours protégée');
+ok(await p.$$eval('.heat div.heal',e=>e.length)===5,'calendrier : jours de convalescence marqués');
+st=await save(p);await p.context().close();
+
+console.log('4. Fin automatique et reprise du programme');
+p=await page('2026-12-14',seed(st));w=await drain(p);
+ok(w.some(x=>x.includes('Convalescence terminée')),'fenêtre « Convalescence terminée »');
+ok(!(await p.$('#quests > li.pen')),'pas de pénalité le jour de reprise');
+ok(await T(p,'#dq b')==='Quête quotidienne','retour à la quête quotidienne normale');
+ok((await sport(p)).startsWith('Séance : '),'séance normale du programme : '+await sport(p));
+const strip=x=>x.replace("Aujourd'hui","").replace('Prochaine','');
+ok(strip(await T(p,'#progList details.next summary'))===strip(nextBefore),'le programme reprend à la même séance qu\'avant');
+ok(await N(p,'#streak')>=2,'série conservée après la convalescence ('+await N(p,'#streak')+')');
+await p.reload();await p.waitForTimeout(250);ok(!(await p.$eval('#sysModal',e=>!e.hidden)),'fenêtre de fin affichée une seule fois');
+await p.context().close();
+
+console.log('5. Terminer plus tôt et changer les séances');
+p=await page('2026-12-07',seed(clearRecovery(st)));await drain(p);
+await p.click('#healStart');await drain(p);
+await p.click('#healBox .days button[aria-label="Autoriser Legs"]');
+ok(!(await T(p,'#healBox')).includes('Legs ('),'Legs retirée du programme adapté');
+await p.click('#healBox .days button[aria-label="Autoriser Legs"]');
+ok((await T(p,'#healBox')).includes('Legs ('),'Legs remise');
+for(const l of ['Back / biceps','Legs','Back / triceps'])await p.click(`#healBox .days button[aria-label="Autoriser ${l}"]`);
+ok(!(await sport(p)).startsWith('Séance'),'aucune séance autorisée → quête de récupération (pas de plantage)');
+await p.click('#healEnd');w=await drain(p);
+ok(w.some(x=>x.includes('Convalescence terminée'))&&await T(p,'#dq b')==='Quête quotidienne','« Terminer » → reprise immédiate');
+await p.context().close();
+
+console.log('6. Rappels suspendus');
+const mock=`window.__log=[];let P={notifications:'granted','menu-bar':'granted'};window.claude={use:async n=>n==='desktop'?{install:{state:async()=>'installed'},app:{dock:{setIcon:async()=>({written:true}),setBadge:async()=>true}},window:{setOptions:async()=>{},show:async()=>{}},tray:{set:async()=>true},notification:{show:async o=>window.__log.push(o.body)},permissions:{state:async n=>n?P[n]:P,request:async()=>P,manage:async()=>{}}}:null};window.__calls=[];window.AscensionAndroid={sync:(d,n,s)=>window.__calls.push(n)};`;
+const rs=JSON.parse(st);rs.recovery={from:'2026-12-08',to:'2026-12-14',plan:[0,2,3]};
+p=await page('2026-12-09',mock+seed(JSON.stringify(rs)),{hour:'21'});await p.waitForTimeout(500);
+ok((await p.evaluate(()=>window.__log)).length===0,'ordinateur : aucun rappel pendant la convalescence');
+const c=await p.evaluate(()=>window.__calls);if(c.length)ok(c[c.length-1]>=3,'Android : convalescence signalée → pas de rappel');else console.log('  – Android : test sur la version APK');
+await p.context().close();
+
+console.log('7. Mobile');
+p=await page('2026-12-09',seed(JSON.stringify(rs)),{dev:'Pixel 7'});await drain(p);
+ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement');
+await p.evaluate(()=>document.getElementById('healBox').scrollIntoView());await p.screenshot({path:'heal-mobile.png'});
+await p.context().close();
+console.log('Erreurs JS :',errs.length?errs:'aucune');console.log(`Résultat : ${pass} réussis, ${fail} échoués`);await b.close()})();

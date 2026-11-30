@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const URL=process.env.URL||'file://'+require('path').resolve(__dirname,'../../android/assets/index.html');
+const URL=process.env.URL||'file://'+require('path').resolve(__dirname,'../../wip/ascension-source.html');
 let pass=0,fail=0;const errs=[];
 function ok(c,m){if(c){pass++;console.log('  ✔',m)}else{fail++;console.log('  ✘',m)}}
 const T=s=>s.trim();

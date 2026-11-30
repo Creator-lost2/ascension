@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright');
-const URL=process.env.URL||'file://'+require('path').resolve(__dirname,'../../android/assets/index.html');
+const URL=process.env.URL||'file://'+require('path').resolve(__dirname,'../../wip/ascension-source.html');
 let pass=0,fail=0;const errs=[];const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ✔':'  ✘',m)};
 (async()=>{const b=await chromium.launch();
 async function page(date,init,opts={}){const ctx=await b.newContext(opts.dev?{...devices[opts.dev]}:{viewport:{width:1200,height:900}});const p=await ctx.newPage();
