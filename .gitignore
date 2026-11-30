@@ -1,0 +1,4 @@
+android/build/
+android/Ascension.apk
+*.jks
+*.keystore

@@ -18,3 +18,10 @@ Autre solution : GitHub Pages, en envoyant ces fichiers dans un dépôt public e
 - `manifest.webmanifest` : nom, icône, mode plein écran
 - `sw.js` : fonctionnement hors connexion
 - `icons/` : icônes de l'écran d'accueil
+
+## Version Android (APK)
+- Télécharge `Ascension.apk` : https://creator-lost2.github.io/ascension/Ascension.apk
+- Ouvre-le sur ton téléphone. Android demande d'autoriser l'installation depuis ton navigateur ou ton gestionnaire de fichiers.
+- L'app embarque toute la page : elle marche sans Internet. Elle envoie un rappel vers 20 h si tu as fait moins de 3 quêtes.
+- Code source : dossier `android/`. Pour recompiler : `ANDROID_HOME=... KS=ta-cle.jks KS_PASS=... android/build.sh`.
+  Garde ta clé de signature (`ascension-release.jks`) : sans elle, une mise à jour ne pourra pas s'installer par-dessus l'ancienne version.
