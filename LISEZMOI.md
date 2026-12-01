@@ -25,3 +25,8 @@ Autre solution : GitHub Pages, en envoyant ces fichiers dans un dépôt public e
 - L'app embarque toute la page : elle marche sans Internet. Elle envoie un rappel vers 20 h si tu as fait moins de 3 quêtes.
 - Code source : dossier `android/`. Pour recompiler : `ANDROID_HOME=... KS=ta-cle.jks KS_PASS=... android/build.sh`.
   Garde ta clé de signature (`ascension-release.jks`) : sans elle, une mise à jour ne pourra pas s'installer par-dessus l'ancienne version.
+
+## Version 1.3
+- Mode convalescence : rien d'obligatoire, pénalités et rappels suspendus, série protégée.
+  Programme adapté par défaut : dos 2 fois (Back / biceps, Back / triceps) et jambes 1 fois (Legs).
+- Date de départ réglable (« Jour 1 de l'Ascension »), avec prélude si la date est dans le futur.

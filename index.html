@@ -159,6 +159,13 @@ textarea{width:100%;min-height:84px;resize:vertical}
 .dq.ok b{color:var(--good)}
 .dq.free{border-style:dashed;border-color:var(--line);background:transparent}
 .dq.free b{color:var(--muted)}
+.dq.heal{border-style:solid;border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 7%,transparent)}
+.dq.heal b{color:var(--good)}
+.heal-box{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13.5px}
+.heal-box .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.heal-box input{width:64px}
+.adapt{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px}
+.heat div.heal{outline:2px solid color-mix(in srgb,var(--good) 60%,transparent);outline-offset:-2px}
 .heat div.off{background-image:repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--muted) 25%,transparent) 3px 4px)}
 .q.pen{border-color:var(--danger);background:var(--danger-soft)}
 .q.pen .chip{background:var(--danger);color:var(--panel)}
@@ -211,6 +218,7 @@ textarea{width:100%;min-height:84px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;font-family:var(--f-display);z-index:20;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+#startZone label{font-weight:600}
 
 @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:620px){
@@ -254,6 +262,7 @@ textarea{width:100%;min-height:84px;resize:vertical}
 
       <section class="panel" aria-labelledby="ph">
         <div class="phead"><h2 id="ph">Mon programme</h2><span class="eyebrow" id="progSub"></span></div>
+        <div class="heal-box" id="healBox"></div>
         <div><div class="eyebrow" style="margin-bottom:6px">Jours de quêtes (les autres sont des jours libres)</div><div class="days qd" id="questDays" role="group" aria-label="Jours de quêtes"></div></div>
         <div><div class="eyebrow" style="margin-bottom:6px">Jours d'entraînement</div><div class="days" id="trainDays" role="group" aria-label="Jours d'entraînement"></div></div>
         <ul class="prog" id="progList"></ul>
@@ -314,6 +323,8 @@ textarea{width:100%;min-height:84px;resize:vertical}
           <li>Un jour compte pour la série dès 3 quêtes accomplies. Les 6 = Journée parfaite, +50 XP.</li>
           <li>Ton programme : un jour d'entraînement, la quête Sport est ta séance (les 5 séances tournent dans l'ordre ; une séance manquée est reportée). Un jour de repos, c'est une quête légère. La quête Nutrition suit ton plan Cut modérée.</li>
           <li>Coche chaque exercice ou repas au fur et à mesure : la quête est validée quand tout est fait.</li>
+          <li>Programme adapté pendant la convalescence : par défaut dos 2 fois (Back / biceps, Back / triceps) et jambes 1 fois (Legs), sur tes jours d'entraînement. Il ne fait pas avancer ton programme normal.</li>
+          <li>Mode convalescence : pendant la durée choisie, aucune quête n'est obligatoire, les pénalités et les rappels sont suspendus, et ta série est protégée. La séance de sport devient une quête de récupération, et ton programme reprend où il s'était arrêté. Suis toujours les consignes de ton médecin.</li>
           <li>Jours libres (par défaut le samedi et le dimanche) : aucune quête obligatoire, pas de pénalité, ta série est protégée. Les quêtes restent faisables en bonus ; 3 quêtes font quand même avancer la série.</li>
           <li>Quête quotidienne : au moins 3 quêtes avant minuit. En cas d'échec, une épreuve de pénalité t'est assignée le lendemain. Tant qu'elle n'est pas faite, l'XP du jour est réduit de moitié.</li>
           <li>Chaque niveau donne 3 points d'attribut à répartir toi-même dans la fenêtre de statut.</li>
@@ -321,6 +332,7 @@ textarea{width:100%;min-height:84px;resize:vertical}
           <li>Rangs : E (niv. 1), D (5), C (10), B (15), A (22), S (30). Le rang S se mérite : il faut des journées parfaites presque tous les jours pendant 60 jours.</li>
           <li>Chaque quête nourrit un ou plusieurs attributs. Ils montent vite au début, puis plus lentement.</li>
         </ul>
+        <div class="confirm" id="startZone"><label for="startDate">Jour 1 de l'Ascension</label><input type="date" id="startDate"><button class="btn ghost" type="button" id="startApply">Appliquer</button></div>
         <div class="confirm" id="resetZone"><button class="btn ghost" type="button" id="resetBtn">Recommencer à zéro</button></div>
       </section>
     </div>
@@ -419,6 +431,13 @@ const DIET=[
  ["Shake","1 dose d'isolate + 5 g de créatine"],
  ["Eau","3,5 à 4 litres dans la journée"]];
 const PROG_ID="prog",DIET_ID="diet";
+const RECOVERY=[
+ Q("rc1","Sommeil Réparateur","Dors au moins 8 heures, et fais une sieste si ton corps la demande.",1,{Physique:1,Mental:1}),
+ Q("rc2","Consignes de Soin","Suis aujourd'hui les soins, médicaments et consignes de ton médecin.",2,{Discipline:2,Physique:1}),
+ Q("rc3","Respiration Calme","10 minutes de respiration lente, allongé ou assis.",1,{Mental:2}),
+ Q("rc4","Mobilité Douce","Quelques mouvements doux, seulement si ton médecin l'autorise et sans douleur.",1,{Physique:1,Mental:1}),
+ Q("rc5","Préparer le Retour","Note ce qui doit guérir avant de reprendre, et la séance par laquelle tu recommenceras.",1,{Ambition:1,Mental:1})];
+RECOVERY.forEach(q=>{q.dom="sport";BYID[q.id]=q});
 const WEEK=[["L",1],["M",2],["M",3],["J",4],["V",5],["S",6],["D",0]];
 const WEEK_FULL=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
 
@@ -435,10 +454,17 @@ const LS="ascension-v1";
 let state=fresh();
 function fresh(){return{v:1,start:TODAY,days:{},updatedAt:0,name:"Joueur",title:"",alloc:{},penFrom:TODAY,progFrom:TODAY,trainDays:[1,2,3,4,5],questDays:[1,2,3,4,5]}}
 function norm(s){if(!s.alloc||typeof s.alloc!=="object")s.alloc={};if(typeof s.name!=="string"||!s.name.trim())s.name="Joueur";if(typeof s.title!=="string")s.title="";if(typeof s.penFrom!=="string")s.penFrom=TODAY;if(typeof s.progFrom!=="string")s.progFrom=TODAY;if(!Array.isArray(s.trainDays))s.trainDays=[1,2,3,4,5];if(!Array.isArray(s.questDays))s.questDays=[1,2,3,4,5];return s}
-function day(d){return state.days[d]||(state.days[d]={d:[],c:[],r:{},note:"",sub:{},train:isTrainDay(d),off:isOffDay(d)})}
-function isOffDay(d){const dd=state.days[d];if(dd&&typeof dd.off==="boolean")return dd.off;return !state.questDays.includes(parse(d).getDay())}
+function day(d){return state.days[d]||(state.days[d]={d:[],c:[],r:{},note:"",sub:{},train:isTrainDay(d),off:!state.questDays.includes(parse(d).getDay())})}
+const RPROG_ID="rprog";
+function recPlan(){const r=state.recovery;return r&&Array.isArray(r.plan)?r.plan:[0,2,3]}
+function recDone(d){const r=state.recovery;if(!r)return 0;let n=0;for(const k in state.days){if(k>=r.from&&k<d&&state.days[k].d.includes(RPROG_ID))n++}return n}
+function recQuest(d){if(!isTrainDay(d))return null;const plan=recPlan();if(!plan.length)return null;const dd=state.days[d];const n=recDone(d);
+  if(n>=plan.length&&!(dd&&dd.d.includes(RPROG_ID)))return null;const S=PROGRAM[plan[Math.min(n,plan.length-1)]];
+  return{id:RPROG_ID,n:"Séance adaptée : "+S.n,d:S.dur+" · séance "+(Math.min(n,plan.length-1)+1)+" sur "+plan.length+" de ta convalescence · arrête-toi en cas de douleur",t:3,s:{Physique:4,Discipline:2},dom:"sport",sub:S.ex.map(e=>e[0]),subR:S.ex.map(e=>e[1])}}
+function isRecovery(d){const r=state.recovery;return !!(r&&d>=r.from&&d<=r.to)}
+function isOffDay(d){if(isRecovery(d))return true;const dd=state.days[d];if(dd&&typeof dd.off==="boolean")return dd.off;return !state.questDays.includes(parse(d).getDay())}
 function isTrainDay(d){const dd=state.days[d];if(dd&&typeof dd.train==="boolean")return dd.train;return state.trainDays.includes(parse(d).getDay())}
-function sessionIndex(d){let n=0;for(const k in state.days){if(k<d&&k>=state.progFrom&&state.days[k].d.includes(PROG_ID))n++}return n%PROGRAM.length}
+function sessionIndex(d){let n=0;const from=state.progFrom>state.start?state.progFrom:state.start;for(const k in state.days){if(k<d&&k>=from&&state.days[k].d.includes(PROG_ID))n++}return n%PROGRAM.length}
 function valid(s){return s&&typeof s==="object"&&s.v===1&&s.days&&typeof s.days==="object"&&typeof s.start==="string"}
 
 /* ---------- quest generation ---------- */
@@ -457,6 +483,8 @@ function dietQuest(){return{id:DIET_ID,n:"Plan Cut modérée",d:"2000–2150 kca
 function questsFor(date){
   const mine=date>=state.progFrom;
   const list=ORDER.map(dom=>{
+    if(dom==="sport"&&isRecovery(date)){const rq=recQuest(date);if(rq)return rq}
+    if(dom==="sport"&&isRecovery(date))return RECOVERY[(hash(date+"|rc")+(((state.days[date]&&state.days[date].r&&state.days[date].r.sport)||0)*2))%RECOVERY.length];
     if(mine&&dom==="sport"&&isTrainDay(date))return progQuest(date);
     if(mine&&dom==="food")return dietQuest();
     return questFor(date,dom)});
@@ -467,7 +495,8 @@ function questsFor(date){
 
 /* ---------- derived progress ---------- */
 function compute(){
-  const dates=[];for(let d=state.start;d<=TODAY;d=addDays(d,1))dates.push(d);
+  const S0=state.start>TODAY?TODAY:state.start;
+  const dates=[];for(let d=S0;d<=TODAY;d=addDays(d,1))dates.push(d);
   let total=0,streak=0,best=0,perfectDays=0,activeDays=0;
   const pts={},ptsPrev={};STATS.forEach(s=>{pts[s]=0;ptsPrev[s]=0});
   const per={};const weekAgo=addDays(TODAY,-7);
@@ -489,7 +518,7 @@ function compute(){
     if(done.length)activeDays++;
     if(counts){streak++;best=Math.max(best,streak)}
     else if(d!==TODAY&&!off)streak=0;
-    per[d]={n:done.length,xp,mult,streakMult,pen,penDone,perfect,off,streakAfter:streak};
+    per[d]={n:done.length,xp,mult,streakMult,pen,penDone,perfect,off,heal:isRecovery(d),streakAfter:streak};
     if(!off)lastQuestDay=d;
   });
   const conv=p=>Math.round(10+90*(1-Math.exp(-p/260)));
@@ -501,7 +530,7 @@ function compute(){
   let lvl=1;while(xpAt(lvl+1)<=total)lvl++;
   const spent=STATS.reduce((a,k)=>a+Math.max(0,alloc[k]|0),0);
   const freePts=Math.max(0,(lvl-1)*PTS_PER_LVL-spent);
-  return{total,lvl,streak:curStreak,best,stats,base,prev,per,perfectDays,activeDays,mulToday,freePts,dayIndex:diffDays(state.start,TODAY)+1};
+  return{total,lvl,streak:curStreak,best,stats,base,prev,per,perfectDays,activeDays,mulToday,freePts,dayIndex:diffDays(state.start,TODAY)+1,prelude:state.start>TODAY};
 }
 function xpAt(L){return 26*(L-1)*L}
 
@@ -526,7 +555,6 @@ let lastLvl=null,lastTitles=null;let desk=null,lastC=null;
 function penaltyFor(d){return PENALTIES[hash(d+"|pen")%PENALTIES.length]}
 function render(){
   TODAY=ymd(new Date());
-  if(state.start>TODAY)state.start=TODAY;
   const c=compute();
   // hero
   $("lvl").textContent=c.lvl;
@@ -546,7 +574,8 @@ function render(){
   $("streak").textContent=c.streak;$("best").textContent=c.best;
   const pT0=c.per[TODAY];
   $("bonus").textContent=pT0.pen&&!pT0.penDone?"malus −50 %":("bonus +"+Math.round((pT0.streakMult-1)*100)+" %");
-  $("dayline").textContent=state.name+(state.title?" « "+state.title+" »":"")+" · "+(c.dayIndex<=60?("Jour "+c.dayIndex+" / 60"):("Jour "+c.dayIndex+" · cycle bouclé"));
+  const jl=c.prelude?("Prélude · l'Ascension commence "+(c.dayIndex===0?"demain":"le "+parse(state.start).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))):(c.dayIndex<=60?("Jour "+c.dayIndex+" / 60"):("Jour "+c.dayIndex+" · cycle bouclé"));
+  $("dayline").textContent=state.name+(state.title?" « "+state.title+" »":"")+" · "+jl;
   $("today").textContent=parse(TODAY).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   if(lastLvl!==null&&c.lvl>lastLvl){
     const k=c.lvl-lastLvl;
@@ -559,10 +588,13 @@ function render(){
   lastTitles=unlocked;
   if(state.title&&!unlocked.includes(state.title))state.title="";
   const pT=c.per[TODAY];
+  let healSeen="";try{healSeen=localStorage.getItem("ascension-heal-end")||""}catch(e){}
+  if(state.recovery&&TODAY>state.recovery.to&&healSeen!==state.recovery.from+"|"+state.recovery.to){try{localStorage.setItem("ascension-heal-end",state.recovery.from+"|"+state.recovery.to)}catch(e){}
+    sysWin("Convalescence terminée",["Le Système reprend aujourd'hui.","Prochaine séance : « "+PROGRAM[sessionIndex(TODAY)].n+" »."])}
   if(pT.pen&&!pT.penDone){let seen="";try{seen=localStorage.getItem("ascension-pen")||""}catch(e){}
     if(seen!==TODAY){try{localStorage.setItem("ascension-pen",TODAY)}catch(e){}
       sysWin("Quête quotidienne échouée",["Hier, moins de 3 quêtes ont été accomplies.","Une épreuve de pénalité t'est assignée : "+penaltyFor(TODAY).n+".","Tant qu'elle n'est pas faite, l'XP du jour est réduit de 50 %."])}}
-  renderStatus(c);tick();
+  renderStatus(c);tick();renderStart();
   renderQuests(c);renderProgram();renderRadar(c);renderHeat(c);renderBadges(c);
   lastC=c;if(desk)deskSync(c);
   const n=$("note");if(document.activeElement!==n)n.value=(state.days[TODAY]&&state.days[TODAY].note)||"";
@@ -598,8 +630,10 @@ function renderQuests(c){
   const n=dd?qs.filter(q=>dd.d.includes(q.id)).length:0;
   const dq=$("dq");const offT=pT.off;
   dq.classList.toggle("ok",n>=3);dq.classList.toggle("free",offT&&n<3);dq.classList.toggle("warn",!offT&&n<3&&new Date().getHours()>=20);
-  dq.querySelector("b").textContent=offT?"Jour libre":"Quête quotidienne";
-  $("dqText").textContent=n>=3?"Accomplie. La série continue.":(offT?"Aucune quête obligatoire. Ta série est protégée ; 3 quêtes la font avancer.":("Encore "+(3-n)+" quête"+(3-n>1?"s":"")+" avant minuit. Échec : pénalité au prochain jour de quêtes."));
+  const healT=pT.heal;dq.classList.toggle("heal",healT);if(healT)dq.classList.remove("free");
+  dq.querySelector("b").textContent=c.prelude?"Prélude":(healT?"Convalescence":(offT?"Jour libre":"Quête quotidienne"));
+  const leftDays=healT?diffDays(TODAY,state.recovery.to)+1:0;
+  $("dqText").textContent=c.prelude?("L'Ascension commence "+(c.dayIndex===0?"demain":"le "+fmtD(state.start))+". Les quêtes d'aujourd'hui servent d'entraînement et ne comptent pas."):healT?("Repos prescrit. Rien n'est obligatoire, ta série est protégée. "+(leftDays>1?"Encore "+leftDays+" jours.":"Dernier jour.")):n>=3?"Accomplie. La série continue.":(offT?"Aucune quête obligatoire. Ta série est protégée ; 3 quêtes la font avancer.":("Encore "+(3-n)+" quête"+(3-n>1?"s":"")+" avant minuit. Échec : pénalité au prochain jour de quêtes."));
   $("doneCount").textContent=n;$("totalCount").textContent=qs.length;$("dayXp").textContent=c.per[TODAY].xp;
   const pm=$("perfectMsg");
   if(c.per[TODAY].perfect){pm.textContent="Journée parfaite · +50 XP";pm.className="perfect"}
@@ -621,11 +655,38 @@ function renderProgram(){
   const nextIdx=doneToday?(todayIdx+1)%PROGRAM.length:todayIdx;
   const pl=$("progList");pl.textContent="";
   PROGRAM.forEach((S,i)=>{const det=h("details",{class:i===nextIdx?"next":""});
-    det.append(h("summary",null,h("span",{text:(i+1)+". "+S.n}),h("span",null,i===nextIdx?h("span",{class:"tag",text:(doneToday?"Prochaine":(isTrainDay(TODAY)?"Aujourd'hui":"Prochaine"))+" · "}):null,h("small",{text:S.dur+" · "+S.ex.length+" exos"}))));
+    det.append(h("summary",null,h("span",{text:(i+1)+". "+S.n}),h("span",null,i===nextIdx?h("span",{class:"tag",text:(doneToday||isRecovery(TODAY)?"Prochaine":(isTrainDay(TODAY)?"Aujourd'hui":"Prochaine"))+" · "}):null,h("small",{text:S.dur+" · "+S.ex.length+" exos"}))));
     const ol=h("ol");S.ex.forEach(e=>ol.append(h("li",null,document.createTextNode(e[0]),h("small",{text:e[1]}))));det.append(ol);pl.append(det)});
-  $("progSub").textContent=isTrainDay(TODAY)?"jour d'entraînement":"jour de repos";
+  $("progSub").textContent=isRecovery(TODAY)?"convalescence":(isTrainDay(TODAY)?"jour d'entraînement":"jour de repos");
+  renderHeal();
   const dl=$("dietList");if(!dl.childElementCount)DIET.forEach(([t,d])=>dl.append(h("dt",{text:t}),h("dd",{text:d})));
 }
+function fmtD(d){return parse(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}
+function renderHeal(){const box=$("healBox");box.textContent="";const r=state.recovery;
+  if(r&&TODAY<=r.to){
+    box.append(h("div",{class:"row"},h("b",{text:"Mode convalescence actif"})),
+      h("div",{text:"Du "+fmtD(r.from)+" au "+fmtD(r.to)+" inclus. Pénalités et rappels suspendus, programme normal en pause."}),
+      h("div",{class:"eyebrow",text:"Programme adapté · "+Math.min(recDone(addDays(TODAY,1)),recPlan().length)+" / "+recPlan().length+" séances faites"}),
+      (()=>{const ol=h("ol",{class:"adapt"});recPlan().forEach((i,k)=>ol.append(h("li",{text:PROGRAM[i].n+" ("+PROGRAM[i].dur+")"})));return ol})(),
+      (()=>{const row=h("div",{class:"days",role:"group","aria-label":"Séances autorisées pendant la convalescence"});
+        PROGRAM.forEach((S,i)=>row.append(h("button",{type:"button","aria-pressed":String(recPlan().includes(i)),title:S.n,"aria-label":"Autoriser "+S.n,text:String(i+1),onclick:()=>toggleRecSession(i)})));
+        return h("div",null,h("div",{class:"eyebrow",style:"margin-bottom:6px",text:"Séances autorisées (1 à 5)"}),row)})(),
+      h("div",{class:"row"},h("button",{class:"btn ghost",type:"button",id:"healEnd",text:"Terminer la convalescence",onclick:endRecovery})))}
+  else{
+    const inp=h("input",{type:"number",id:"healDays",min:"1",max:"60",value:"7","aria-label":"Durée en jours"});
+    box.append(h("div",{class:"row"},h("b",{text:"Convalescence ou blessure ?"})),
+      h("div",{text:"Mets le Système en pause : rien d'obligatoire, série protégée. Programme adapté : dos 2 fois et jambes 1 fois (modifiable), puis reprise de ton programme normal."}),
+      h("div",{class:"row"},inp,h("span",{text:"jours à partir d'aujourd'hui"}),h("button",{class:"btn",type:"button",id:"healStart",text:"Activer",onclick:()=>startRecovery(Math.max(1,Math.min(60,parseInt(inp.value,10)||7)))})))}}
+function toggleRecSession(i){const r=state.recovery;if(!r)return;let p=recPlan().slice();const k=p.indexOf(i);if(k>=0)p.splice(k,1);else p.push(i);
+  p.sort((a,b)=>[0,2,3,1,4].indexOf(a)-[0,2,3,1,4].indexOf(b));r.plan=p;changed()}
+function startRecovery(n){state.recovery={from:TODAY,to:addDays(TODAY,n-1),plan:[0,2,3]};const dd=state.days[TODAY];
+  changed();
+  sysWin("Mode convalescence activé",["Du "+fmtD(state.recovery.from)+" au "+fmtD(state.recovery.to)+".","Aucune quête obligatoire, pénalités et rappels suspendus. Ta série est protégée.","Programme adapté : "+recPlan().map(i=>PROGRAM[i].n).join(", puis ")+", sur tes jours d'entraînement.","Ton programme normal reprendra ensuite à « "+PROGRAM[sessionIndex(TODAY)].n+" ». Prends soin de toi."])}
+function endRecovery(){const r=state.recovery;if(!r)return;
+  state.recovery=TODAY>r.from?{from:r.from,to:addDays(TODAY,-1),plan:recPlan()}:null;
+  if(state.recovery)try{localStorage.setItem("ascension-heal-end",state.recovery.from+"|"+state.recovery.to)}catch(e){}
+  changed();
+  sysWin("Convalescence terminée",["Le Système reprend aujourd'hui.","Prochaine séance : « "+PROGRAM[sessionIndex(TODAY)].n+" »."])}
 function toggleQuestDay(n){const i=state.questDays.indexOf(n);if(i>=0)state.questDays.splice(i,1);else state.questDays.push(n);
   const dd=state.days[TODAY];if(dd)dd.off=!state.questDays.includes(parse(TODAY).getDay());changed()}
 function toggleTrainDay(n){const i=state.trainDays.indexOf(n);if(i>=0)state.trainDays.splice(i,1);else state.trainDays.push(n);
@@ -666,9 +727,9 @@ setInterval(()=>{tick();if(ymd(new Date())!==TODAY)render()},1000);
 function heatColor(n){if(!n)return"var(--heat0)";const p=[0,22,40,58,76,90,100][Math.min(n,6)];return"color-mix(in srgb, var(--violet) "+p+"%, var(--heat0))"}
 function renderHeat(c){
   const g=$("heat");g.textContent="";
-  for(let i=0;i<60;i++){const d=addDays(state.start,i);const cell=h("div");
+  for(let i=0;i<60;i++){const d=addDays(state.start,i);const cell=h("div");if(d>TODAY||!c.per[d]){cell.className="future";cell.title=parse(d).toLocaleDateString("fr-FR");g.append(cell);continue}
     if(d>TODAY){cell.className="future";cell.title=parse(d).toLocaleDateString("fr-FR")}
-    else{const p=c.per[d];cell.style.background=heatColor(p.n);cell.title=parse(d).toLocaleDateString("fr-FR")+" · "+p.n+" quête"+(p.n>1?"s":"")+" · "+p.xp+" XP";if(p.off){cell.classList.add("off");cell.title+=" · jour libre"}if(d===TODAY)cell.classList.add("today")}
+    else{const p=c.per[d];cell.style.background=heatColor(p.n);cell.title=parse(d).toLocaleDateString("fr-FR")+" · "+p.n+" quête"+(p.n>1?"s":"")+" · "+p.xp+" XP";if(p.heal){cell.classList.add("heal");cell.title+=" · convalescence"}else if(p.off){cell.classList.add("off");cell.title+=" · jour libre"}if(d===TODAY)cell.classList.add("today")}
     g.append(cell)}
   [1,2,3,4].forEach(i=>$("k"+i).style.background=heatColor([1,3,4,6][i-1]));
   $("heatSub").textContent=c.activeDays+" jour"+(c.activeDays>1?"s":"")+" actif"+(c.activeDays>1?"s":"");
@@ -730,6 +791,11 @@ function renderReset(){const z=$("resetZone");z.textContent="";z.append(h("butto
     h("button",{class:"btn",type:"button",text:"Oui, tout effacer",onclick:()=>{state=fresh();state.updatedAt=Date.now();lastLvl=null;lastTitles=null;persist();render();renderReset();toast("Nouveau départ. Jour 1.")}}),
     h("button",{class:"btn ghost",type:"button",text:"Annuler",onclick:renderReset}))}}))}
 renderReset();
+function renderStart(){const i=$("startDate");if(document.activeElement!==i)i.value=state.start;i.max=addDays(TODAY,30)}
+$("startApply").addEventListener("click",()=>{const v=$("startDate").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){toast("Choisis une date valide");return}
+  if(v>addDays(TODAY,30)){toast("Choisis une date dans les 30 prochains jours");return}
+  state.start=v;if(state.penFrom<v)state.penFrom=v;lastLvl=null;lastTitles=null;changed();
+  sysWin(v>TODAY?"Ascension programmée":"Jour 1 fixé",[v>TODAY?("Ton Ascension commence le "+fmtD(v)+"."):("Ton Ascension a commencé le "+fmtD(v)+"."),"Ce que tu as fait avant cette date ne compte pas. Programme : séance 1, « "+PROGRAM[0].n+" »."])});
 function changed(){state.updatedAt=Date.now();render();persist()}
 
 /* ---------- persistence: compte claude.ai (db), avec repli navigateur ---------- */
