@@ -56,11 +56,12 @@ public class AscensionTest {
     }
 
     @Test public void lancement_charge_la_page_embarquee() {
+        prefs().edit().putBoolean("migrated", true).commit();
         MainActivity a = launch();
         WebView w = webOf(a);
         assertNotNull("WebView affichée", w);
         ShadowWebView sw = shadowOf(w);
-        assertEquals("file:///android_asset/index.html", sw.getLastLoadedUrl());
+        assertEquals("https://appassets.androidplatform.net/index.html", sw.getLastLoadedUrl());
         assertTrue("JavaScript activé", w.getSettings().getJavaScriptEnabled());
         assertTrue("stockage local activé (sauvegarde)", w.getSettings().getDomStorageEnabled());
         assertNotNull("pont Android exposé à la page", sw.getJavascriptInterface("AscensionAndroid"));
@@ -96,14 +97,14 @@ public class AscensionTest {
     }
 
     @Test public void pont_enregistre_l_avancement() {
-        new MainActivity.Bridge(app).sync(today, 2, 5);
+        new MainActivity.Bridge(launch()).sync(today, 2, 5);
         assertEquals(today, prefs().getString("date", ""));
         assertEquals(2, prefs().getInt("done", -1));
         assertEquals(5, prefs().getInt("streak", -1));
     }
 
     @Test public void notification_si_serie_en_danger() {
-        new MainActivity.Bridge(app).sync(today, 1, 5);
+        new MainActivity.Bridge(launch()).sync(today, 1, 5);
         fireReminder();
         assertEquals(1, shadowOf(nm()).getAllNotifications().size());
         assertEquals("[ SYSTÈME ]", shadowOf(nm()).getAllNotifications().get(0).extras.getCharSequence(Notification.EXTRA_TITLE).toString());
@@ -111,25 +112,25 @@ public class AscensionTest {
     }
 
     @Test public void notification_singulier_et_sans_serie() {
-        new MainActivity.Bridge(app).sync(today, 2, 0);
+        new MainActivity.Bridge(launch()).sync(today, 2, 0);
         fireReminder();
         assertEquals("Quête quotidienne incomplète : encore 1 quête avant minuit. Sinon, pénalité demain.", lastText());
     }
 
     @Test public void pas_de_notification_si_3_quetes_faites() {
-        new MainActivity.Bridge(app).sync(today, 3, 4);
+        new MainActivity.Bridge(launch()).sync(today, 3, 4);
         fireReminder();
         assertEquals(0, shadowOf(nm()).getAllNotifications().size());
     }
 
     @Test public void avancement_d_hier_compte_pour_zero() {
-        new MainActivity.Bridge(app).sync("2000-01-01", 6, 1);
+        new MainActivity.Bridge(launch()).sync("2000-01-01", 6, 1);
         fireReminder();
         assertEquals("Quête quotidienne incomplète : encore 3 quêtes avant minuit pour garder ta série de 1 jour. Sinon, pénalité demain.", lastText());
     }
 
     @Test public void clic_sur_la_notification_ouvre_l_app() throws Exception {
-        new MainActivity.Bridge(app).sync(today, 0, 0);
+        new MainActivity.Bridge(launch()).sync(today, 0, 0);
         fireReminder();
         Notification n = shadowOf(nm()).getAllNotifications().get(0);
         Intent i = shadowOf(n.contentIntent).getSavedIntent();
@@ -137,7 +138,7 @@ public class AscensionTest {
     }
 
     @Test public void canal_de_notification_cree() {
-        new MainActivity.Bridge(app).sync(today, 0, 0);
+        new MainActivity.Bridge(launch()).sync(today, 0, 0);
         fireReminder();
         assertNotNull(nm().getNotificationChannel(ReminderReceiver.CHANNEL));
     }
@@ -170,5 +171,92 @@ public class AscensionTest {
         c.saveInstanceState(b).pause().stop().destroy();
         MainActivity a2 = Robolectric.buildActivity(MainActivity.class).setup(b).get();
         assertNotNull(webOf(a2));
+    }
+
+    @Test public void rappel_heure_reglable() {
+        MainActivity a = launch();
+        new MainActivity.Bridge(a).setReminder(21, 30);
+        ShadowAlarmManager.ScheduledAlarm al = shadowOf((AlarmManager) app.getSystemService(Context.ALARM_SERVICE)).peekNextScheduledAlarm();
+        Calendar c = Calendar.getInstance(); c.setTimeInMillis(al.getTriggerAtMs());
+        assertEquals(21, c.get(Calendar.HOUR_OF_DAY));
+        assertEquals(30, c.get(Calendar.MINUTE));
+    }
+
+    @Test public void rappel_desactivable() {
+        MainActivity a = launch();
+        new MainActivity.Bridge(a).setReminder(-1, 0);
+        assertNull(shadowOf((AlarmManager) app.getSystemService(Context.ALARM_SERVICE)).peekNextScheduledAlarm());
+    }
+
+    @Test public void export_ouvre_enregistrer_sous_et_ecrit_le_fichier() throws Exception {
+        MainActivity a = launch();
+        a.startExport("ascension-sauvegarde.json", "{\"app\":\"ascension\"}");
+        Intent i = shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, i.getAction());
+        assertEquals("ascension-sauvegarde.json", i.getStringExtra(Intent.EXTRA_TITLE));
+        java.io.File out = new java.io.File(app.getCacheDir(), "export.json");
+        Uri u = Uri.fromFile(out);
+        shadowOf(a).receiveResult(i, android.app.Activity.RESULT_OK, new Intent().setData(u));
+        assertEquals("{\"app\":\"ascension\"}", MainActivity.readAll(new java.io.FileInputStream(out)));
+    }
+
+    @Test public void importer_ouvre_le_selecteur_de_fichier() {
+        MainActivity a = launch();
+        final Uri[][] got = new Uri[1][];
+        boolean shown = new MainActivity.Chrome(a).onShowFileChooser(webOf(a), v -> got[0] = v, null);
+        assertTrue(shown);
+        Intent i = shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals(Intent.ACTION_GET_CONTENT, i.getAction());
+        Uri u = Uri.parse("content://test/sauvegarde.json");
+        shadowOf(a).receiveResult(i, android.app.Activity.RESULT_OK, new Intent().setData(u));
+        assertEquals(u, got[0][0]);
+    }
+
+    @Test public void premiere_ouverture_recupere_l_ancienne_progression() {
+        MainActivity a = launch();
+        assertEquals(MainActivity.MIGRATE_URL, shadowOf(webOf(a)).getLastLoadedUrl());
+        new MainActivity.Bridge(a).legacy("{\"v\":1,\"updatedAt\":5}", "1", "2026-12-01");
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals(MainActivity.APP_URL, shadowOf(webOf(a)).getLastLoadedUrl());
+        assertTrue(prefs().getBoolean("migrated", false));
+        String got = new MainActivity.Bridge(a).takeLegacy();
+        assertTrue(got.contains("updatedAt") && got.contains("\"onb\":\"1\"") && got.contains("2026-12-01"));
+        assertEquals("donnée transmise une seule fois", "", new MainActivity.Bridge(a).takeLegacy());
+    }
+
+    @Test public void migration_secours_si_la_page_ne_repond_pas() {
+        MainActivity a = launch();
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5));
+        assertEquals(MainActivity.APP_URL, shadowOf(webOf(a)).getLastLoadedUrl());
+        assertTrue(prefs().getBoolean("migrated", false));
+    }
+
+    @Test public void ouvertures_suivantes_directement_sur_l_app() {
+        prefs().edit().putBoolean("migrated", true).commit();
+        MainActivity a = launch();
+        assertEquals(MainActivity.APP_URL, shadowOf(webOf(a)).getLastLoadedUrl());
+    }
+
+    @Test public void adresse_locale_sert_les_fichiers_de_l_app() throws Exception {
+        android.webkit.WebResourceResponse r = MainActivity.serveAsset(app, Uri.parse("https://appassets.androidplatform.net/index.html"));
+        assertEquals(200, r.getStatusCode());
+        assertEquals("text/html", r.getMimeType());
+        assertTrue(MainActivity.readAll(r.getData()).contains("Quêtes du jour"));
+        android.webkit.WebResourceResponse f = MainActivity.serveAsset(app, Uri.parse("https://appassets.androidplatform.net/fonts/inter-latin-400-normal.woff2"));
+        assertEquals("font/woff2", f.getMimeType());
+        assertEquals(404, MainActivity.serveAsset(app, Uri.parse("https://appassets.androidplatform.net/absent.js")).getStatusCode());
+        assertEquals(403, MainActivity.serveAsset(app, Uri.parse("https://appassets.androidplatform.net/../secret")).getStatusCode());
+        assertNull("autres sites : pas interceptés", MainActivity.serveAsset(app, Uri.parse("https://example.com/index.html")));
+    }
+
+    @Test public void icone_adaptative_presente() {
+        int id = app.getResources().getIdentifier("ic_launcher_foreground", "mipmap", app.getPackageName());
+        assertTrue("calque de premier plan de l'icône", id != 0);
+        assertTrue(app.getResources().getIdentifier("ic_launcher_mono", "mipmap", app.getPackageName()) != 0);
+    }
+
+    @Test public void polices_embarquees() throws Exception {
+        assertNotNull(app.getAssets().open("fonts/inter-latin-400-normal.woff2"));
+        assertNotNull(app.getAssets().open("fonts/chakra-petch-latin-700-normal.woff2"));
     }
 }

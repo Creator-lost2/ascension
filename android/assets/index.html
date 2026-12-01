@@ -20,8 +20,7 @@ html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}</s
 <title>Ascension Quotidienne</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}</style>
 <style>
 /* Layout: hero "fiche personnage" (niveau, XP, série) puis deux colonnes — quêtes du jour à gauche, radar + stats + carte 60 jours à droite. */
 :root{
@@ -118,6 +117,12 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:va
 textarea{width:100%;min-height:84px;resize:vertical}
 .btn{border:none;border-radius:8px;padding:8px 14px;background:var(--violet);color:#fff;font-weight:600}
 .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn.ghost:hover:not(:disabled){filter:none;border-color:var(--violet)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.check:hover{border-color:var(--good)}
+.sub button:hover{border-color:var(--good)}
+.days button:hover{border-color:var(--violet)}
 
 /* Radar */
 .radar{width:100%;max-width:420px;margin:0 auto;display:block}
@@ -181,11 +186,26 @@ textarea{width:100%;min-height:84px;resize:vertical}
 .stat .alloc{font-family:var(--f-mono);font-size:11px;color:var(--gold);margin-right:4px}
 .equip{border:1px solid var(--line);background:var(--panel);border-radius:6px;font-size:11.5px;padding:2px 8px;margin-top:4px}
 .equip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--panel)}
-.sysmodal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(6,9,22,.55);padding:max(16px,env(safe-area-inset-left,0px));backdrop-filter:blur(2px)}
+.sysmodal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(6,9,22,.55);padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));backdrop-filter:blur(2px)}
 .syswin{width:min(440px,100%);background:var(--panel);color:var(--ink);border:1.5px solid var(--rank,var(--violet));border-radius:10px;box-shadow:0 0 0 1px color-mix(in srgb,var(--rank,var(--violet)) 30%,transparent),0 0 46px -6px var(--rank,var(--violet));padding:18px 20px;display:flex;flex-direction:column;gap:10px;animation:sysin .28s ease-out}
 .syswin .syshead{font-family:var(--f-mono);font-size:11px;letter-spacing:.2em;color:var(--muted);text-align:center;border-bottom:1px solid var(--line);padding-bottom:8px}
 .syswin h3{font-size:20px;text-align:center;color:var(--rank,var(--violet))}
 .syswin p{margin:0;text-align:center;font-size:14.5px}
+.syswin.dqwin{width:min(480px,100%)}
+.syswin{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+.dqlist{list-style:none;margin:2px 0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}
+.dqlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--rank,var(--violet)) 5%,transparent)}
+.dqlist li b{font-family:var(--f-display);font-size:15px;font-weight:600}
+.dqlist li small{grid-column:1/2;color:var(--muted);font-size:12.5px}
+.dqlist li .pr{grid-row:1/3;grid-column:2;align-self:center;font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.dqlist li.done{border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.dqlist li.done .pr{color:var(--good)}
+.dqlist li.pen{border-color:var(--danger);background:var(--danger-soft)}
+.dqmeta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;text-align:left;font-size:13.5px;margin:0}
+.dqmeta dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.dqmeta dd{margin:0}
+.dqmeta dd.warn{color:var(--danger)}
+.dqopen{border:none;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;padding:0;margin-top:4px;font-size:12.5px}
 .syswin .btn{align-self:center;min-width:120px;background:var(--rank,var(--violet))}
 @keyframes sysin{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 .sub{list-style:none;margin:6px 0 2px;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -212,6 +232,38 @@ textarea{width:100%;min-height:84px;resize:vertical}
 .diet{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13.5px;margin:0}
 .diet dt{font-family:var(--f-display);font-weight:600}
 .diet dd{margin:0;color:var(--muted)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.setrow label{font-weight:600}
+.setgrp{display:flex;flex-direction:column;gap:8px}
+.filebtn{cursor:pointer;display:inline-flex;align-items:center}
+.tabbar{display:none}
+.onboard{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:var(--bg);padding:max(16px,env(safe-area-inset-left,0px))}
+.obwin{width:min(460px,100%);display:flex;flex-direction:column;gap:14px}
+.obwin h3{font-size:26px;color:var(--rank,var(--violet))}
+.obwin p{margin:0;color:var(--muted);font-size:15px}
+.obwin section{display:flex;flex-direction:column;gap:12px}
+.obwin input{font-size:17px;padding:12px 14px}
+.obsteps{display:flex;gap:6px}.obsteps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.obsteps i.on{background:var(--violet)}
+.obnav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}.obnav .btn{min-width:120px;padding:12px 18px}
+.obchoice{display:flex;flex-direction:column;gap:8px}.obchoice .btn{padding:12px;text-align:left}
+.obchoice .btn[aria-pressed="true"]{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet) inset}
+.obnote{font-size:13px!important}
+@media (max-width:760px){
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .wrap[data-active] [data-tab]{display:none}
+  .wrap[data-active="quetes"] [data-tab~="quetes"],.wrap[data-active="statut"] [data-tab~="statut"],.wrap[data-active="programme"] [data-tab~="programme"],.wrap[data-active="reglages"] [data-tab~="reglages"]{display:flex}
+  .wrap[data-active="quetes"] .hero,.wrap[data-active="statut"] .hero{display:grid}
+  .wrap[data-active="quetes"] .hero .counters,.wrap[data-active="quetes"] .hero .ladder{display:none}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .tabbar button{position:relative;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--muted);font-size:11.5px;font-weight:600;border-radius:10px}
+  .tabbar button svg{width:24px;height:24px}
+  .tabbar button[aria-selected="true"]{color:var(--ink);background:color-mix(in srgb,var(--rank,var(--violet)) 22%,transparent)}
+  .tabbar button[aria-selected="true"] svg{color:var(--rank,var(--violet))}
+  .tabbar button[aria-selected="true"] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--rank,var(--violet)) 50%,transparent))}
+  .tabbar .dot{position:absolute;top:4px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .grid{gap:14px}.col{gap:14px}
+}
 .apptext{margin:0;font-size:13.5px;color:var(--muted)}
 .apptext b{color:var(--ink)}
 .rules{font-size:13px;color:var(--muted);margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
@@ -229,11 +281,11 @@ textarea{width:100%;min-height:84px;resize:vertical}
   form.custom input{grid-column:1/-1}
   .stats{grid-template-columns:1fr}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<div class="wrap">
-  <header class="hero">
+<div class="wrap" id="app">
+  <header class="hero" data-tab="quetes statut">
     <div class="crest" aria-hidden="true">
       <svg viewBox="0 0 92 104"><path class="outer" d="M46 3 L87 26 V78 L46 101 L5 78 V26 Z" fill="var(--bg)" stroke-width="3"/><path d="M46 13 L78 31 V73 L46 91 L14 73 V31 Z" fill="none" stroke="var(--line)" stroke-width="1.5"/></svg>
       <div class="lv"><span>Rang</span><b id="rankLetter">E</b></div>
@@ -253,14 +305,14 @@ textarea{width:100%;min-height:84px;resize:vertical}
 
   <div class="grid">
     <div class="col">
-      <section class="panel" aria-labelledby="qh">
+      <section class="panel" aria-labelledby="qh" data-tab="quetes">
         <div class="phead"><h2 id="qh">Quêtes du jour</h2><span class="eyebrow" id="today"></span></div>
-        <div class="dq" id="dq"><span><b>Quête quotidienne</b><br><span id="dqText">Accomplis au moins 3 quêtes avant minuit.</span></span><span class="cd" id="countdown" aria-label="Temps restant">--:--:--</span></div>
+        <div class="dq" id="dq"><span><b>Quête quotidienne</b><br><span id="dqText">Accomplis au moins 3 quêtes avant minuit.</span><br><button type="button" class="dqopen" id="dqOpen">Voir la fenêtre de quête</button></span><span class="cd" id="countdown" aria-label="Temps restant">--:--:--</span></div>
         <ul class="quests" id="quests"></ul>
         <div class="summary"><span><b id="doneCount">0</b> / <span id="totalCount">6</span> accomplies · <b id="dayXp" class="num">0</b> XP aujourd'hui</span><span id="perfectMsg">3 quêtes valident la série · toutes = +50 XP</span></div>
       </section>
 
-      <section class="panel" aria-labelledby="ph">
+      <section class="panel" aria-labelledby="ph" data-tab="programme">
         <div class="phead"><h2 id="ph">Mon programme</h2><span class="eyebrow" id="progSub"></span></div>
         <div class="heal-box" id="healBox"></div>
         <div><div class="eyebrow" style="margin-bottom:6px">Jours de quêtes (les autres sont des jours libres)</div><div class="days qd" id="questDays" role="group" aria-label="Jours de quêtes"></div></div>
@@ -270,7 +322,7 @@ textarea{width:100%;min-height:84px;resize:vertical}
         <dl class="diet" id="dietList"></dl>
       </section>
 
-      <section class="panel" aria-labelledby="ch">
+      <section class="panel" aria-labelledby="ch" data-tab="quetes">
         <div class="phead"><h2 id="ch">Quête personnelle</h2><span class="eyebrow">ajoutée à aujourd'hui</span></div>
         <form class="custom" id="customForm">
           <input id="cName" maxlength="80" placeholder="Ex. Finir le chapitre 3 du mémoire" required aria-label="Nom de la quête">
@@ -280,14 +332,14 @@ textarea{width:100%;min-height:84px;resize:vertical}
         </form>
       </section>
 
-      <section class="panel" aria-labelledby="jh">
+      <section class="panel" aria-labelledby="jh" data-tab="quetes">
         <div class="phead"><h2 id="jh">Carnet du jour</h2><span class="eyebrow">enregistré automatiquement</span></div>
         <textarea id="note" placeholder="Ce qui a marché, ce qui a coincé, ce que tu changes demain."></textarea>
       </section>
     </div>
 
     <div class="col">
-      <section class="panel" aria-labelledby="sh">
+      <section class="panel" aria-labelledby="sh" data-tab="statut">
         <div class="phead"><h2 id="sh">Fenêtre de statut</h2><span class="pts" id="ptsAvail">0 point</span></div>
         <div class="statusid">
           <label class="eyebrow" for="pname">Nom</label><input id="pname" maxlength="24" autocomplete="off" aria-label="Nom du joueur">
@@ -298,24 +350,36 @@ textarea{width:100%;min-height:84px;resize:vertical}
         <div class="stats" id="stats"></div>
       </section>
 
-      <section class="panel" aria-labelledby="hh">
+      <section class="panel" aria-labelledby="hh" data-tab="programme">
         <div class="phead"><h2 id="hh">Les 60 jours</h2><span class="eyebrow" id="heatSub"></span></div>
         <div class="heat" id="heat"></div>
         <div class="heatkey">0 <i style="background:var(--heat0)"></i><i id="k1"></i><i id="k2"></i><i id="k3"></i><i id="k4"></i> 6 quêtes</div>
       </section>
 
-      <section class="panel" aria-labelledby="bh">
+      <section class="panel" aria-labelledby="bh" data-tab="statut">
         <div class="phead"><h2 id="bh">Titres</h2><span class="eyebrow" id="badgeCount"></span></div>
         <div class="badges" id="badges"></div>
       </section>
 
-      <section class="panel" aria-labelledby="ah" id="appPanel" hidden>
+      <section class="panel" aria-labelledby="ah" id="appPanel" data-tab="reglages" hidden>
         <div class="phead"><h2 id="ah">Application</h2><span class="eyebrow" id="appState"></span></div>
         <p class="apptext" id="appText"><b>Sur ordinateur</b> : ouvre cette page dans l'application Claude pour l'installer comme une app, avec son icône, un rappel le soir et ton rang dans la barre de menus. <b>Sur téléphone</b> : épingle cette page dans l'app Claude.</p>
         <div class="confirm" id="appActions"></div>
       </section>
 
-      <section class="panel" aria-labelledby="rh">
+      <section class="panel" aria-labelledby="gh" id="settingsPanel" data-tab="reglages">
+        <div class="phead"><h2 id="gh">Réglages</h2><span class="eyebrow" id="lastBackup"></span></div>
+        <div class="setrow"><label for="remindAt">Rappel du soir</label><select id="remindAt"></select></div>
+        <div class="setgrp">
+          <div class="eyebrow">Sauvegarde de ta progression</div>
+          <p class="apptext">Exporte un fichier de sauvegarde de temps en temps. Il sert à ne rien perdre et à passer de l'app Android à claude.ai ou à un autre téléphone.</p>
+          <div class="confirm"><button class="btn" type="button" id="exportBtn">Exporter</button><button class="btn ghost" type="button" id="copyBtn">Copier le code</button><label class="btn ghost filebtn" for="importFile">Importer un fichier</label><input type="file" id="importFile" accept=".json,application/json,text/plain" hidden></div>
+          <textarea id="importCode" rows="3" placeholder="…ou colle ici un code de sauvegarde, puis appuie sur Restaurer"></textarea>
+          <div class="confirm" id="importZone"><button class="btn ghost" type="button" id="importCodeBtn">Restaurer ce code</button></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="rh" data-tab="reglages">
         <h2 id="rh">Règles du jeu</h2>
         <ul class="rules">
           <li>Six quêtes par jour : sport, concentration, journal, nutrition, mindset, social. Une relance par jour.</li>
@@ -324,6 +388,7 @@ textarea{width:100%;min-height:84px;resize:vertical}
           <li>Ton programme : un jour d'entraînement, la quête Sport est ta séance (les 5 séances tournent dans l'ordre ; une séance manquée est reportée). Un jour de repos, c'est une quête légère. La quête Nutrition suit ton plan Cut modérée.</li>
           <li>Coche chaque exercice ou repas au fur et à mesure : la quête est validée quand tout est fait.</li>
           <li>Programme adapté pendant la convalescence : par défaut dos 2 fois (Back / biceps, Back / triceps) et jambes 1 fois (Legs), sur tes jours d'entraînement. Il ne fait pas avancer ton programme normal.</li>
+          <li>Rappel du soir : à l'heure choisie dans les réglages, s'il te manque des quêtes un jour de quêtes.</li>
           <li>Mode convalescence : pendant la durée choisie, aucune quête n'est obligatoire, les pénalités et les rappels sont suspendus, et ta série est protégée. La séance de sport devient une quête de récupération, et ton programme reprend où il s'était arrêté. Suis toujours les consignes de ton médecin.</li>
           <li>Jours libres (par défaut le samedi et le dimanche) : aucune quête obligatoire, pas de pénalité, ta série est protégée. Les quêtes restent faisables en bonus ; 3 quêtes font quand même avancer la série.</li>
           <li>Quête quotidienne : au moins 3 quêtes avant minuit. En cas d'échec, une épreuve de pénalité t'est assignée le lendemain. Tant qu'elle n'est pas faite, l'XP du jour est réduit de moitié.</li>
@@ -337,9 +402,19 @@ textarea{width:100%;min-height:84px;resize:vertical}
       </section>
     </div>
   </div>
-  <div class="foot"><span class="save" id="saveState">Chargement…</span><span>Gratuit, sans abonnement. Ta progression est privée.</span></div>
+  <div class="foot" data-tab="reglages"><span class="save" id="saveState">Chargement…</span><span>Gratuit, sans abonnement. Ta progression est privée.</span></div>
 </div>
+<nav class="tabbar" role="tablist" aria-label="Écrans"><button type="button" role="tab" id="tab-quetes" aria-controls="app" data-go="quetes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Quêtes</span><i class="dot" hidden></i></button><button type="button" role="tab" id="tab-statut" aria-controls="app" data-go="statut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg><span>Statut</span><i class="dot" hidden></i></button><button type="button" role="tab" id="tab-programme" aria-controls="app" data-go="programme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg><span>Programme</span><i class="dot" hidden></i></button><button type="button" role="tab" id="tab-reglages" aria-controls="app" data-go="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Réglages</span><i class="dot" hidden></i></button></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="onboard" id="onboard" hidden><div class="obwin" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+  <div class="obsteps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="syshead">[ SYSTÈME ]</div>
+  <section data-step="1"><h3 id="obTitle">Bienvenue</h3><p>Ascension transforme tes journées en quêtes : XP, niveaux, rangs de E à S, et un radar de tes six attributs. Comment le Système doit-il t'appeler ?</p><input id="obName" maxlength="24" placeholder="Ton nom" autocomplete="off" aria-label="Ton nom"></section>
+  <section data-step="2" hidden><h3>Jour 1</h3><p>Quand commence ton Ascension ? Les 60 jours se comptent à partir de cette date.</p><input type="date" id="obStart" aria-label="Jour 1"></section>
+  <section data-step="3" hidden><h3>Ta semaine</h3><p>Jours de quêtes (les autres sont libres, sans pénalité) :</p><div class="days qd" id="obQuest"></div><p>Jours d'entraînement :</p><div class="days" id="obTrain"></div></section>
+  <section data-step="4" hidden><h3>Ta forme</h3><p>Es-tu en convalescence ou blessé en ce moment ?</p><div class="obchoice"><button type="button" class="btn ghost" id="obFit" aria-pressed="true">Non, je suis en forme</button><button type="button" class="btn ghost" id="obHeal" aria-pressed="false">Oui, 7 jours de convalescence</button></div><p class="obnote">Tu pourras tout changer plus tard dans Programme et Réglages.</p></section>
+  <div class="obnav"><button type="button" class="btn ghost" id="obBack">Retour</button><button type="button" class="btn" id="obNext">Suivant</button></div>
+</div></div>
 <div class="sysmodal" id="sysModal" hidden><div class="syswin" role="alertdialog" aria-modal="true" aria-labelledby="sysTitle" aria-describedby="sysBody"><div class="syshead">[ SYSTÈME ]</div><h3 id="sysTitle"></h3><div id="sysBody"></div><button class="btn" type="button" id="sysOk">OK</button></div></div>
 
 <script>
@@ -452,8 +527,8 @@ let TODAY=ymd(new Date());
 /* ---------- state ---------- */
 const LS="ascension-v1";
 let state=fresh();
-function fresh(){return{v:1,start:TODAY,days:{},updatedAt:0,name:"Joueur",title:"",alloc:{},penFrom:TODAY,progFrom:TODAY,trainDays:[1,2,3,4,5],questDays:[1,2,3,4,5]}}
-function norm(s){if(!s.alloc||typeof s.alloc!=="object")s.alloc={};if(typeof s.name!=="string"||!s.name.trim())s.name="Joueur";if(typeof s.title!=="string")s.title="";if(typeof s.penFrom!=="string")s.penFrom=TODAY;if(typeof s.progFrom!=="string")s.progFrom=TODAY;if(!Array.isArray(s.trainDays))s.trainDays=[1,2,3,4,5];if(!Array.isArray(s.questDays))s.questDays=[1,2,3,4,5];return s}
+function fresh(){return{v:1,start:TODAY,days:{},updatedAt:0,name:"Joueur",title:"",alloc:{},penFrom:TODAY,progFrom:TODAY,trainDays:[1,2,3,4,5],questDays:[1,2,3,4,5],remindAt:"20:00"}}
+function norm(s){if(!s.alloc||typeof s.alloc!=="object")s.alloc={};if(typeof s.name!=="string"||!s.name.trim())s.name="Joueur";if(typeof s.title!=="string")s.title="";if(typeof s.penFrom!=="string")s.penFrom=TODAY;if(typeof s.progFrom!=="string")s.progFrom=TODAY;if(!Array.isArray(s.trainDays))s.trainDays=[1,2,3,4,5];if(!Array.isArray(s.questDays))s.questDays=[1,2,3,4,5];if(typeof s.remindAt!=="string")s.remindAt="20:00";return s}
 function day(d){return state.days[d]||(state.days[d]={d:[],c:[],r:{},note:"",sub:{},train:isTrainDay(d),off:!state.questDays.includes(parse(d).getDay())})}
 const RPROG_ID="rprog";
 function recPlan(){const r=state.recovery;return r&&Array.isArray(r.plan)?r.plan:[0,2,3]}
@@ -519,7 +594,7 @@ function compute(){
     if(counts){streak++;best=Math.max(best,streak)}
     else if(d!==TODAY&&!off)streak=0;
     per[d]={n:done.length,xp,mult,streakMult,pen,penDone,perfect,off,heal:isRecovery(d),streakAfter:streak};
-    if(!off)lastQuestDay=d;
+    if(!off)lastQuestDay=d;else if(per[d].heal)lastQuestDay=null;
   });
   const conv=p=>Math.round(10+90*(1-Math.exp(-p/260)));
   const alloc=state.alloc||{};
@@ -540,18 +615,41 @@ function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(c
 const SVGNS="http://www.w3.org/2000/svg";
 function s(tag,attrs,text){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
 const sysQ=[];let sysOpen=false,sysReturn=null;
-function sysWin(title,lines){sysQ.push({title,lines});if(!sysOpen){sysReturn=document.activeElement;nextSys()}}
+function sysWin(title,lines,build,ok){sysQ.push({title,lines,build,ok});if(!sysOpen){sysReturn=document.activeElement;nextSys()}}
 function nextSys(){const o=$("sysModal");const m=sysQ.shift();
   if(!m){o.hidden=true;sysOpen=false;if(sysReturn&&sysReturn.focus)try{sysReturn.focus()}catch(e){}return}
   sysOpen=true;$("sysTitle").textContent=m.title;const b=$("sysBody");b.textContent="";
-  m.lines.forEach(l=>b.append(h("p",{text:l})));o.hidden=false;$("sysOk").focus()}
+  m.lines.forEach(l=>b.append(h("p",{text:l})));if(m.build)m.build(b);
+  o.querySelector(".syswin").classList.toggle("dqwin",!!m.build);$("sysOk").textContent=m.ok||"OK";o.hidden=false;$("sysOk").focus()}
 $("sysOk").addEventListener("click",nextSys);
+$("dqOpen").addEventListener("click",()=>dailyQuestWindow(compute()));
 $("sysModal").addEventListener("click",e=>{if(e.target.id==="sysModal")nextSys()});
 document.addEventListener("keydown",e=>{if(sysOpen&&(e.key==="Escape"||e.key==="Enter")){e.preventDefault();nextSys()}});
 let toastT;function toast(msg,sys){const t=$("toast");t.textContent=msg;t.classList.toggle("sys",!!sys);t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),sys?3200:2200)}
 
 /* ---------- render ---------- */
 let lastLvl=null,lastTitles=null;let desk=null,lastC=null;
+function dailyQuestWindow(c){const pT=c.per[TODAY];const dd=state.days[TODAY];const qs=questsFor(TODAY);
+  const heal=pT.heal,off=pT.off&&!heal;
+  const title=heal?"Quête quotidienne · Convalescence":(off?"Jour libre":"Quête quotidienne");
+  const intro=heal?"Repos prescrit : rien n'est obligatoire aujourd'hui. Voici ce que le Système te propose.":(off?"Aucune quête obligatoire aujourd'hui. Ces quêtes restent disponibles en bonus.":"De nouvelles quêtes sont arrivées. Accomplis-en au moins 3 avant minuit.");
+  sysWin(title,[intro],b=>{
+    const ul=h("ul",{class:"dqlist"});
+    if(pT.pen){const P=penaltyFor(TODAY);ul.append(h("li",{class:"pen"+(pT.penDone?" done":"")},h("b",{text:"Pénalité · "+P.n}),h("span",{class:"pr",text:pT.penDone?"Levée":"À faire"}),h("small",{text:P.d})))}
+    qs.forEach(q=>{const done=!!(dd&&dd.d.includes(q.id));
+      const sub=q.sub?(done?q.sub.length:((dd&&dd.sub&&dd.sub[q.id])||[]).length)+" / "+q.sub.length:(done?"1 / 1":"0 / 1");
+      const goal=q.sub?(q.subR&&q.subR.some(Boolean)?q.sub.length+" exercices · "+q.d.split(" · ")[0]:q.sub.join(", ")):q.d;
+      ul.append(h("li",{class:done?"done":""},h("b",{text:q.n}),h("span",{class:"pr",text:sub}),h("small",{text:goal})))});
+    b.append(ul);
+    const n=pT.n,maxXp=qs.reduce((a,q)=>a+XP_BY_TIER[q.t],0);
+    const dl=h("dl",{class:"dqmeta"});
+    dl.append(h("dt",{text:"Objectif"}),h("dd",{text:heal||off?"Facultatif · "+n+" / 3 pour faire avancer la série":"Au moins 3 quêtes · "+n+" / 3"}),
+      h("dt",{text:"Récompense"}),h("dd",{text:"Jusqu'à "+Math.round(maxXp*pT.mult+50)+" XP · série +1"+(pT.streakMult>1?" · bonus de série +"+Math.round((pT.streakMult-1)*100)+" %":"")}),
+      h("dt",{text:"Temps"}),h("dd",{text:"Jusqu'à minuit ("+$("countdown").textContent+")"}));
+    if(!heal&&!off)dl.append(h("dt",{text:"Échec"}),h("dd",{class:"warn",text:"Épreuve de pénalité au prochain jour de quêtes, XP réduit de moitié tant qu'elle n'est pas faite."}));
+    b.append(dl)},"Accepter")}
+function maybeDailyQuest(c){if(c.prelude)return;let seen="";try{seen=localStorage.getItem("ascension-dq-shown")||""}catch(e){}
+  if(seen===TODAY)return;try{localStorage.setItem("ascension-dq-shown",TODAY)}catch(e){}dailyQuestWindow(c)}
 function penaltyFor(d){return PENALTIES[hash(d+"|pen")%PENALTIES.length]}
 function render(){
   TODAY=ymd(new Date());
@@ -594,7 +692,8 @@ function render(){
   if(pT.pen&&!pT.penDone){let seen="";try{seen=localStorage.getItem("ascension-pen")||""}catch(e){}
     if(seen!==TODAY){try{localStorage.setItem("ascension-pen",TODAY)}catch(e){}
       sysWin("Quête quotidienne échouée",["Hier, moins de 3 quêtes ont été accomplies.","Une épreuve de pénalité t'est assignée : "+penaltyFor(TODAY).n+".","Tant qu'elle n'est pas faite, l'XP du jour est réduit de 50 %."])}}
-  renderStatus(c);tick();renderStart();
+  renderStatus(c);tick();renderStart();renderSettings();tabDots(c);
+  if($("onboard").hidden)maybeDailyQuest(c);
   renderQuests(c);renderProgram();renderRadar(c);renderHeat(c);renderBadges(c);
   lastC=c;if(desk)deskSync(c);
   if(window.AscensionAndroid)try{AscensionAndroid.sync(TODAY,c.per[TODAY].off?99:c.per[TODAY].n,c.streak)}catch(e){}
@@ -630,7 +729,7 @@ function renderQuests(c){
   });
   const n=dd?qs.filter(q=>dd.d.includes(q.id)).length:0;
   const dq=$("dq");const offT=pT.off;
-  dq.classList.toggle("ok",n>=3);dq.classList.toggle("free",offT&&n<3);dq.classList.toggle("warn",!offT&&n<3&&new Date().getHours()>=20);
+  dq.classList.toggle("ok",n>=3);dq.classList.toggle("free",offT&&n<3);dq.classList.toggle("warn",!c.prelude&&!offT&&n<3&&remindPassed());
   const healT=pT.heal;dq.classList.toggle("heal",healT);if(healT)dq.classList.remove("free");
   dq.querySelector("b").textContent=c.prelude?"Prélude":(healT?"Convalescence":(offT?"Jour libre":"Quête quotidienne"));
   const leftDays=healT?diffDays(TODAY,state.recovery.to)+1:0;
@@ -787,9 +886,48 @@ $("customForm").addEventListener("submit",e=>{e.preventDefault();const n=$("cNam
   dd.c.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),n:n.slice(0,80),dom:sel.value,t:Number($("cTier").value)});
   $("cName").value="";changed();toast("Quête ajoutée")});
 let noteT;$("note").addEventListener("input",e=>{day(TODAY).note=e.target.value.slice(0,4000);clearTimeout(noteT);noteT=setTimeout(()=>{state.updatedAt=Date.now();persist()},700)});
+function flushNote(){if(noteT){clearTimeout(noteT);noteT=null;state.updatedAt=Date.now();persist()}}
+window.addEventListener("pagehide",flushNote);document.addEventListener("visibilitychange",()=>{if(document.hidden)flushNote()});$("note").addEventListener("blur",flushNote);
+function remindParts(){const v=state.remindAt;if(v==="off")return null;const [h,m]=v.split(":").map(Number);return{h,m}}
+function remindPassed(){const r=remindParts();if(!r)return false;const now=new Date();return now.getHours()*60+now.getMinutes()>=r.h*60+r.m}
+function renderSettings(){const sel=$("remindAt");if(!sel.childElementCount){sel.append(h("option",{value:"off",text:"Désactivé"}));
+    for(let t=17*60;t<=23*60;t+=30){const v=pad2(Math.floor(t/60))+":"+pad2(t%60);sel.append(h("option",{value:v,text:v.replace(":"," h ")}))}}
+  if(document.activeElement!==sel)sel.value=state.remindAt;
+  let lb="";try{lb=localStorage.getItem("ascension-last-export")||""}catch(e){}
+  $("lastBackup").textContent=lb?("dernière sauvegarde : "+parse(lb).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})):"aucune sauvegarde";
+  const r=remindParts();if(window.AscensionAndroid&&AscensionAndroid.setReminder)try{AscensionAndroid.setReminder(r?r.h:-1,r?r.m:0)}catch(e){}}
+$("remindAt").addEventListener("change",e=>{state.remindAt=e.target.value;changed();if(desk)refreshPerms();toast(state.remindAt==="off"?"Rappel désactivé":"Rappel réglé à "+state.remindAt.replace(":"," h "))});
+
+/* ---------- sauvegarde : export / import ---------- */
+function backupText(){return JSON.stringify({app:"ascension",v:1,exportedAt:new Date().toISOString(),state})}
+function markExported(){try{localStorage.setItem("ascension-last-export",TODAY)}catch(e){}renderSettings()}
+async function exportBackup(){const name="ascension-sauvegarde-"+TODAY+".json";const txt=backupText();
+  if(window.AscensionAndroid&&AscensionAndroid.exportBackup){try{AscensionAndroid.exportBackup(name,txt);markExported();return}catch(e){}}
+  try{if(window.claude&&window.claude.use){const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data:txt});markExported();toast("Sauvegarde exportée");return}}}catch(e){if(e&&e.code==="cancelled")return}
+  if(!window.claude)try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;document.body.append(a);a.click();a.remove();markExported();toast("Sauvegarde exportée");return}catch(e){}
+  copyBackup()}
+function copyBackup(){const txt=backupText();const ta=$("importCode");
+  const done=()=>{markExported();toast("Code de sauvegarde copié")};
+  try{navigator.clipboard.writeText(txt).then(done,()=>{ta.value=txt;ta.select();toast("Code affiché ci-dessous : copie-le")})}catch(e){ta.value=txt;ta.select();toast("Code affiché ci-dessous : copie-le")}}
+function parseBackup(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){return null}
+  const st=o&&o.app==="ascension"&&o.state?o.state:o;return valid(st)?norm(st):null}
+function lvlOf(st){const keep=state;state=st;let c=null;try{c=compute()}catch(e){}state=keep;return c}
+function offerImport(st,label){const z=$("importZone");z.textContent="";
+  const now=compute(),nx=lvlOf(st);
+  z.append(h("span",{text:"Remplacer ta progression (niveau "+now.lvl+") par "+label+(nx?" (niveau "+nx.lvl+")":"")+" ?"}),
+    h("button",{class:"btn",type:"button",id:"importYes",text:"Oui, restaurer",onclick:()=>{state=norm(st);state.updatedAt=Date.now();lastLvl=null;lastTitles=null;persist();render();renderImportZone();$("importCode").value="";
+      sysWin("Sauvegarde restaurée",["Ta progression a été remplacée par la sauvegarde.","Niveau "+compute().lvl+" · Rang "+rankOf(compute().lvl).l+"."])}}),
+    h("button",{class:"btn ghost",type:"button",text:"Annuler",onclick:renderImportZone}))}
+function renderImportZone(){const z=$("importZone");z.textContent="";z.append(h("button",{class:"btn ghost",type:"button",id:"importCodeBtn",text:"Restaurer ce code",onclick:importFromCode}))}
+function importFromCode(){const st=parseBackup($("importCode").value);if(!st){toast("Code de sauvegarde invalide");return}offerImport(st,"ce code")}
+window.__ascensionImport=function(txt){const st=parseBackup(txt);if(!st){toast("Fichier de sauvegarde invalide");return}offerImport(st,"ce fichier")};
+$("exportBtn").addEventListener("click",exportBackup);
+$("copyBtn").addEventListener("click",copyBackup);
+$("importCodeBtn").addEventListener("click",importFromCode);
+$("importFile").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{window.__ascensionImport(r.result);e.target.value=""};r.readAsText(file)});
 function renderReset(){const z=$("resetZone");z.textContent="";z.append(h("button",{class:"btn ghost",type:"button",text:"Recommencer à zéro",onclick:()=>{
   z.textContent="";z.append(h("span",{text:"Effacer toute la progression ?"}),
-    h("button",{class:"btn",type:"button",text:"Oui, tout effacer",onclick:()=>{state=fresh();state.updatedAt=Date.now();lastLvl=null;lastTitles=null;persist();render();renderReset();toast("Nouveau départ. Jour 1.")}}),
+    h("button",{class:"btn",type:"button",text:"Oui, tout effacer",onclick:()=>{state=fresh();state.updatedAt=0;lastLvl=null;lastTitles=null;try{localStorage.removeItem("ascension-onboarded")}catch(e){}persist();render();renderReset();startOnboarding()}}),
     h("button",{class:"btn ghost",type:"button",text:"Annuler",onclick:renderReset}))}}))}
 renderReset();
 function renderStart(){const i=$("startDate");if(document.activeElement!==i)i.value=state.start;i.max=addDays(TODAY,30)}
@@ -798,6 +936,43 @@ $("startApply").addEventListener("click",()=>{const v=$("startDate").value;if(!/
   state.start=v;if(state.penFrom<v)state.penFrom=v;lastLvl=null;lastTitles=null;changed();
   sysWin(v>TODAY?"Ascension programmée":"Jour 1 fixé",[v>TODAY?("Ton Ascension commence le "+fmtD(v)+"."):("Ton Ascension a commencé le "+fmtD(v)+"."),"Ce que tu as fait avant cette date ne compte pas. Programme : séance 1, « "+PROGRAM[0].n+" »."])});
 function changed(){state.updatedAt=Date.now();render();persist()}
+
+/* ---------- navigation par onglets (téléphone) ---------- */
+const TABS=["quetes","statut","programme","reglages"];
+function showTab(t,push){if(!TABS.includes(t))t="quetes";const w=$("app");w.dataset.active=t;
+  TABS.forEach(k=>{const b=$("tab-"+k);b.setAttribute("aria-selected",String(k===t));b.tabIndex=k===t?0:-1});
+  if(push&&location.hash!=="#"+t)try{history.replaceState(null,"","#"+t)}catch(e){}
+  try{localStorage.setItem("ascension-tab",t)}catch(e){}
+  window.scrollTo(0,0)}
+document.querySelectorAll(".tabbar button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.go,true)));
+window.addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(TABS.includes(t))showTab(t)});
+(function(){let t=location.hash.slice(1);if(!TABS.includes(t)){try{t=localStorage.getItem("ascension-tab")||""}catch(e){t=""}}showTab(TABS.includes(t)?t:"quetes")})();
+function tabDots(c){const d=$("tab-statut").querySelector(".dot");d.hidden=!(c.freePts>0)}
+
+/* ---------- accueil au premier lancement ---------- */
+let obStep=1;const ob={name:"",start:TODAY,quest:[1,2,3,4,5],train:[1,2,3,4,5],heal:false};
+function obChips(id,arr){const w=$(id);w.textContent="";WEEK.forEach(([l,n])=>w.append(h("button",{type:"button","aria-pressed":String(arr.includes(n)),"aria-label":WEEK_FULL[n],text:l,onclick:()=>{const i=arr.indexOf(n);if(i>=0)arr.splice(i,1);else arr.push(n);obChips(id,arr)}})))}
+function obShow(){document.querySelectorAll("#onboard section").forEach(x=>x.hidden=Number(x.dataset.step)!==obStep);
+  document.querySelectorAll(".obsteps i").forEach((x,i)=>x.classList.toggle("on",i<obStep));
+  $("obBack").style.visibility=obStep>1?"visible":"hidden";$("obNext").textContent=obStep<4?"Suivant":"Commencer";
+  const f=document.querySelector('#onboard section[data-step="'+obStep+'"] input');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},30)}
+function startOnboarding(){$("obName").value="";$("obStart").value=TODAY;$("obStart").min=addDays(TODAY,-30);$("obStart").max=addDays(TODAY,30);
+  obChips("obQuest",ob.quest);obChips("obTrain",ob.train);obStep=1;$("onboard").hidden=false;obShow()}
+$("obFit").addEventListener("click",()=>{ob.heal=false;$("obFit").setAttribute("aria-pressed","true");$("obHeal").setAttribute("aria-pressed","false")});
+$("obHeal").addEventListener("click",()=>{ob.heal=true;$("obHeal").setAttribute("aria-pressed","true");$("obFit").setAttribute("aria-pressed","false")});
+$("obBack").addEventListener("click",()=>{if(obStep>1){obStep--;obShow()}});
+$("obNext").addEventListener("click",()=>{
+  if(obStep===2){const v=$("obStart").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){toast("Choisis une date");return}ob.start=v}
+  if(obStep<4){obStep++;obShow();return}
+  const nm=$("obName").value.trim().slice(0,24);
+  state=fresh();state.name=nm||"Joueur";state.start=ob.start;state.penFrom=ob.start>TODAY?ob.start:TODAY;state.questDays=ob.quest.slice();state.trainDays=ob.train.slice();
+  if(ob.heal){const from=ob.start>TODAY?ob.start:TODAY;state.recovery={from,to:addDays(from,6),plan:[0,2,3]}}
+  state.updatedAt=Date.now();try{localStorage.setItem("ascension-onboarded","1")}catch(e){}
+  $("onboard").hidden=true;lastLvl=null;lastTitles=null;try{localStorage.setItem("ascension-dq-shown",TODAY)}catch(e){}persist();render();showTab("quetes",true);
+  sysWin("Bienvenue, "+state.name,[ob.start>TODAY?("Ton Ascension commence le "+fmtD(ob.start)+"."):"Ton Ascension commence aujourd'hui. Jour 1 sur 60.","Accomplis au moins 3 quêtes chaque jour de quêtes. Chaque niveau te donne 3 points d'attribut.",ob.heal?"Mode convalescence actif pour 7 jours : rien d'obligatoire, programme adapté.":"Première séance : « "+PROGRAM[0].n+" »."]);
+  if(ob.start<=TODAY)dailyQuestWindow(compute())});
+function maybeOnboard(){let seen="";try{seen=localStorage.getItem("ascension-onboarded")||""}catch(e){}
+  if(!seen&&!state.updatedAt)startOnboarding()}
 
 /* ---------- persistence: compte claude.ai (db), avec repli navigateur ---------- */
 let ref=null,writing=false,pending=false,remoteOk=false;
@@ -808,8 +983,14 @@ function persist(){persistLocal();if(!ref){setSave("Enregistré dans ce navigate
   ref.set({json:JSON.stringify(state),updatedAt:state.updatedAt}).then(()=>{remoteOk=true;setSave("Enregistré sur ton compte")})
    .catch(()=>setSave("Enregistré dans ce navigateur seulement"))
    .finally(()=>{writing=false;if(pending){pending=false;persist()}})}
+/* app Android : récupère une seule fois la progression des versions 1.0 à 1.3 */
+try{if(window.AscensionAndroid&&AscensionAndroid.takeLegacy){const L=AscensionAndroid.takeLegacy();if(L){const o=JSON.parse(L);
+  const cur=localStorage.getItem(LS);let curU=0;try{curU=cur?(JSON.parse(cur).updatedAt||0):0}catch(e){}
+  let oldU=0;try{oldU=JSON.parse(o.state).updatedAt||0}catch(e){}
+  if(o.state&&(!cur||oldU>curU))localStorage.setItem(LS,o.state);
+  if(o.onb)localStorage.setItem("ascension-onboarded",o.onb);if(o.exp)localStorage.setItem("ascension-last-export",o.exp)}}}catch(e){}
 try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(valid(p))state=norm(p)}}catch(e){}
-render();setSave("Enregistré dans ce navigateur");
+render();setSave("Enregistré dans ce navigateur");maybeOnboard();
 (async()=>{try{
   if(!window.claude||!window.claude.use)return;
   const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
@@ -819,7 +1000,7 @@ render();setSave("Enregistré dans ce navigateur");
   const snap=await ref.get();clearTimeout(timer);
   const d=snap.exists?snap.data():null;let remote=null;
   try{remote=d&&d.json?JSON.parse(d.json):null}catch(e){}
-  if(valid(remote)&&remote.updatedAt>(state.updatedAt||0)){state=norm(remote);persistLocal();lastLvl=null;lastTitles=null;render();setSave("Enregistré sur ton compte")}
+  if(valid(remote)&&remote.updatedAt>(state.updatedAt||0)){$("onboard").hidden=true;try{localStorage.setItem("ascension-onboarded","1")}catch(e){}state=norm(remote);persistLocal();lastLvl=null;lastTitles=null;render();setSave("Enregistré sur ton compte")}
   else if(state.updatedAt)persist();else setSave("Prêt · sauvegarde sur ton compte");
 }catch(e){setSave("Enregistré dans ce navigateur seulement")}})();
 setInterval(()=>{if(ymd(new Date())!==TODAY)render();remind()},60000);
@@ -850,13 +1031,13 @@ function deskSync(c){
     desk.permissions.state("menu-bar").then(st=>{if(st!=="granted")return;
       desk.tray.set({icon:drawTray(),title,toolTip:"Niveau "+c.lvl+" · série de "+c.streak+" jour"+(c.streak>1?"s":""),click:()=>desk.window.show().catch(()=>{})}).catch(()=>{})}).catch(()=>{})}
 }
-const RK="ascension-remind";
+const RK="ascension-remind";/* rappel bureau : heure réglable */
 function remind(){
   if(!desk||!desk.notification||!lastC)return;
-  const now=new Date();if(now.getHours()<20)return;
+  if(!remindPassed())return;
   let last="";try{last=localStorage.getItem(RK)||""}catch(e){}
   if(last===TODAY)return;
-  const n=todayDone();if(n>=3||(lastC.per[TODAY]&&lastC.per[TODAY].off))return;
+  const n=todayDone();if(n>=3||lastC.prelude||(lastC.per[TODAY]&&lastC.per[TODAY].off))return;
   desk.permissions.state("notifications").then(st=>{if(st!=="granted")return;
     try{localStorage.setItem(RK,TODAY)}catch(e){}
     const msg="[SYSTÈME] Quête quotidienne incomplète : encore "+(3-n)+" quête"+(3-n>1?"s":"")+" avant minuit"+(lastC.streak>0?" pour garder ta série de "+lastC.streak+" jour"+(lastC.streak>1?"s":""):"")+". Sinon, pénalité demain.";
@@ -870,11 +1051,12 @@ async function refreshPerms(){
   const on=st.notifications==="granted"&&st["menu-bar"]==="granted";
   const btns=[];
   if(!on){const anyDenied=st.notifications==="denied"||st["menu-bar"]==="denied";
-    btns.push(h("button",{class:"btn",type:"button",text:anyDenied?"Gérer les autorisations":"Activer rappels et barre de menus",onclick:async()=>{
+    btns.push(h("button",{class:"btn",type:"button",text:anyDenied?"Gérer les autorisations":"Activer rappels et barre des tâches",onclick:async()=>{
       try{if(anyDenied)await desk.permissions.manage();else await desk.permissions.request(["notifications","menu-bar"])}catch(e){}
       trayKey="";refreshPerms();if(lastC)deskSync(lastC);remind()}}))}
-  appUI(on?["Rappel à 20 h s'il te manque des quêtes pour ta série. Ton rang et tes quêtes du jour s'affichent dans la barre de menus, et l'icône indique les quêtes restantes."]
-          :["Active les rappels pour être prévenu à 20 h quand ta série est en danger, et affiche ton rang dans la barre de menus."],
+  const at=state.remindAt==="off"?null:state.remindAt.replace(":"," h ");
+  appUI(on?[at?"Rappel à "+at+" s'il te manque des quêtes pour ta série. Ton rang et tes quêtes du jour s'affichent dans la barre des tâches, et l'icône indique les quêtes restantes.":"Rappel du soir désactivé (voir Réglages). Ton rang et tes quêtes du jour s'affichent dans la barre des tâches."]
+          :["Active les rappels pour être prévenu le soir quand ta série est en danger, et affiche ton rang dans la barre des tâches."],
         on?"app installée · rappels actifs":"app installée",btns);
 }
 if(window.claude&&window.claude.use){$("appPanel").hidden=false;
@@ -887,7 +1069,7 @@ if(window.claude&&window.claude.use){$("appPanel").hidden=false;
       return}
     const st=await d.install.state().catch(()=>"unavailable");
     if(st==="available"){
-      appUI([{b:"Installe Ascension comme une application"}," sur ton ordinateur : sa propre fenêtre, une icône qui change avec ton rang, un rappel à 20 h et ta progression dans la barre de menus."],"disponible",
+      appUI([{b:"Installe Ascension comme une application"}," sur ton ordinateur : sa propre fenêtre, une icône qui change avec ton rang, un rappel le soir et ta progression dans la barre des tâches."],"disponible",
         [h("button",{class:"btn",type:"button",text:"Installer l'application",onclick:async e=>{const b=e.currentTarget;b.disabled=true;
           const r=await d.install.request().catch(()=>"failed");
           if(r==="installed"){appUI(["Installation lancée. Ouvre Ascension depuis ton Dock ou ton menu Démarrer."],"installée",[])}
@@ -900,7 +1082,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()})
 </script>
 
 <script>
-if(location.protocol.startsWith("http")&&"serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+if(!window.AscensionAndroid&&location.protocol.startsWith("http")&&"serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
 </script>
 </body>
 </html>

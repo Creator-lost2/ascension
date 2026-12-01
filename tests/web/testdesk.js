@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const URL='file://'+process.cwd()+'/ascen
 let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ✔':'  ✘',m)};
 (async()=>{const b=await chromium.launch();const errs=[];
 async function page(mock,date='2026-12-01T21:00:00'){const p=await b.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.clock.setFixedTime(new Date(date));await p.addInitScript(mock);await p.goto(URL);await p.waitForTimeout(700);const oc=p.click.bind(p);p.click=async(sel,o)=>{if(sel!=='#sysOk'){for(let i=0;i<10;i++){if(!(await p.$eval('#sysModal',e=>!e.hidden)))break;await oc('#sysOk')}}return oc(sel,o)};return p}
+ await p.clock.setFixedTime(new Date(date));await p.addInitScript(mock);await p.addInitScript(()=>{try{localStorage.setItem('ascension-onboarded','1');const d=new Date();localStorage.setItem('ascension-dq-shown',d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}catch(e){}});await p.goto(URL);await p.waitForTimeout(700);const oc=p.click.bind(p);p.click=async(sel,o)=>{if(sel!=='#sysOk'){for(let i=0;i<10;i++){if(!(await p.$eval('#sysModal',e=>!e.hidden)))break;await oc('#sysOk')}}return oc(sel,o)};return p}
 const base=`window.__log=[];const L=(...a)=>window.__log.push(a);`;
 console.log('A. Page normale dans claude.ai (installation disponible)');
 let p=await page(base+`window.claude={use:async n=>n==='desktop'?{install:{state:async()=>'available',request:async()=>{L('install');return 'installed'}}}:null}`);

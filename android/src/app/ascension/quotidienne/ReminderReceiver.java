@@ -15,7 +15,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/** Rappel quotidien vers 20 h si moins de 3 quêtes sont faites (la série est en danger). */
+/** Rappel quotidien (20 h par défaut, réglable) si moins de 3 quêtes sont faites un jour de quêtes. */
 public class ReminderReceiver extends BroadcastReceiver {
     static final String PREFS = "ascension";
     static final String ACTION = "app.ascension.quotidienne.REMIND";
@@ -25,9 +25,13 @@ public class ReminderReceiver extends BroadcastReceiver {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         Intent i = new Intent(ctx, ReminderReceiver.class).setAction(ACTION);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int h = p.getInt("rh", 20), m = p.getInt("rm", 0);
+        am.cancel(pi);
+        if (h < 0) return; // rappel désactivé dans les réglages
         Calendar c = Calendar.getInstance();
-        c.set(Calendar.HOUR_OF_DAY, 20);
-        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.HOUR_OF_DAY, h);
+        c.set(Calendar.MINUTE, m);
         c.set(Calendar.SECOND, 0);
         if (c.getTimeInMillis() <= System.currentTimeMillis()) c.add(Calendar.DAY_OF_YEAR, 1);
         am.setInexactRepeating(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);

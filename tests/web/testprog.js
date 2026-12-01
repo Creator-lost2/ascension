@@ -1,9 +1,9 @@
 const {chromium,devices}=require('playwright');
-const URL=process.env.URL||'file://'+require('path').resolve(__dirname,'../../android/assets/index.html');
+const URL=process.env.URL||'http://localhost:8766/index.html';
 let pass=0,fail=0;const errs=[];const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ✔':'  ✘',m)};
 (async()=>{const b=await chromium.launch();
 async function page(date,init,opts={}){const ctx=await b.newContext(opts.dev?{...devices[opts.dev]}:{viewport:{width:1200,height:900}});const p=await ctx.newPage();
- p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(new Date(date+'T10:00:00'));if(init)await p.addInitScript(init);await p.goto(URL);await p.waitForTimeout(250);
+ p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(new Date(date+'T10:00:00'));if(init)await p.addInitScript(init);await p.addInitScript(()=>{try{localStorage.setItem('ascension-onboarded','1');const d=new Date();localStorage.setItem('ascension-dq-shown',d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}catch(e){}});await p.goto(URL);await p.waitForTimeout(250);
  const oc=p.click.bind(p);p.click=async(sel,o)=>{if(sel!=='#sysOk'){for(let i=0;i<10;i++){if(!(await p.$eval('#sysModal',e=>!e.hidden)))break;await oc('#sysOk')}}return oc(await fixSel(p,sel),o)};const o1=p.$.bind(p),o2=p.$$eval.bind(p),o3=p.$eval.bind(p);p.$=async s=>o1(await fixSel(p,s));p.$$eval=async(s,f)=>o2(await fixSel(p,s),f);p.$eval=async(s,f)=>o3(await fixSel(p,s),f);return p}
 const fixSel=async(p,s)=>{if(!/\.q:nth-child\(\d+\)/.test(s))return s;const pen=await p.$('#quests > li.pen');return pen?s.replace(/\.q:nth-child\((\d+)\)/g,(m,n)=>'.q:nth-child('+(Number(n)+1)+')'):s};
 const T=async(p,s)=>(await p.textContent(await fixSel(p,s))).trim();

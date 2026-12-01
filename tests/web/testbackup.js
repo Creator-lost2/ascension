@@ -1,0 +1,92 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const URL=process.env.URL||'http://localhost:8766/index.html';
+let pass=0,fail=0;const errs=[];const ok=(c,m)=>{c?pass++:fail++;console.log(c?'  ✔':'  ✘',m)};
+(async()=>{const b=await chromium.launch();
+async function page(date,init,o={}){const ctx=await b.newContext({viewport:{width:1200,height:900},acceptDownloads:true});
+ if(o.clip)await ctx.grantPermissions(['clipboard-read','clipboard-write']);
+ const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(new Date(date+'T'+(o.hour||'10:00')+':00'));if(init)await p.addInitScript(init);await p.addInitScript(()=>{try{localStorage.setItem('ascension-onboarded','1');const d=new Date();localStorage.setItem('ascension-dq-shown',d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}catch(e){}});await p.goto(URL);await p.waitForTimeout(250);return p}
+const drain=async p=>{const out=[];for(let i=0;i<10;i++){if(!(await p.$eval('#sysModal',e=>!e.hidden)))break;out.push(await p.$eval('.syswin',e=>e.innerText.split('\n').filter(Boolean).join(' | ')));await p.click('#sysOk')}return out};
+const T=async(p,s)=>(await p.textContent(s)).trim();
+const N=async(p,s)=>Number((await T(p,s)).split('').filter(ch=>ch>='0'&&ch<='9').join(''));
+const seed=st=>`localStorage.setItem('ascension-v1',${JSON.stringify(st)})`;
+const save=p=>p.evaluate(()=>localStorage.getItem('ascension-v1'));
+const doQ=async(p,n=3)=>{for(let i=0;i<n;i++){await drain(p);await p.locator('#quests > li:not(.pen) > .check').nth(i).click()}await drain(p)};
+
+console.log('1. Exporter (fichier)');
+let p=await page('2026-12-03');await doQ(p,6);const xpA=await N(p,'#xpTotal');
+ok((await T(p,'#lastBackup'))==='aucune sauvegarde','au départ : « aucune sauvegarde »');
+const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#exportBtn')]);
+ok(dl.suggestedFilename()==='ascension-sauvegarde-2026-12-03.json','nom du fichier : '+dl.suggestedFilename());
+const file=await dl.path();const json=JSON.parse(fs.readFileSync(file,'utf8'));
+ok(json.app==='ascension'&&json.v===1&&json.state&&json.state.days['2026-12-03'],'fichier valide avec ta progression');
+ok((await T(p,'#lastBackup')).includes('dernière sauvegarde'),'date de dernière sauvegarde affichée');
+const backupFile='/tmp/claude-0/-home-user/01b000e8-37a8-5611-8cea-831920100418/scratchpad/backup-test.json';fs.copyFileSync(file,backupFile);const stA=await save(p);await p.context().close();
+
+console.log('2. Copier le code');
+p=await page('2026-12-03',seed(stA),{clip:true});await drain(p);
+await p.click('#copyBtn');await p.waitForTimeout(200);
+const clip=await p.evaluate(()=>navigator.clipboard.readText());
+ok(JSON.parse(clip).app==='ascension','code copié dans le presse-papiers');
+ok((await T(p,'#toast')).includes('copié'),'message « Code de sauvegarde copié »');
+await p.context().close();
+
+console.log('3. Restaurer sur un appareil vide (code)');
+p=await page('2026-12-03');await drain(p);
+ok(await N(p,'#xpTotal')===0,'nouvel appareil : 0 XP');
+await p.fill('#importCode','pas un code');await p.click('#importCodeBtn');
+ok((await T(p,'#toast')).includes('invalide'),'code invalide refusé');
+await p.fill('#importCode',clip);await p.click('#importCodeBtn');
+ok((await T(p,'#importZone')).includes('Remplacer ta progression (niveau 1)'),'confirmation demandée : '+await T(p,'#importZone'));
+await p.click('#importZone button:has-text("Annuler")');ok(await N(p,'#xpTotal')===0,'Annuler : rien ne change');
+await p.click('#importCodeBtn');await p.click('#importYes');const w=await drain(p);
+ok(w.some(x=>x.includes('Sauvegarde restaurée')),'fenêtre « Sauvegarde restaurée »');
+ok(await N(p,'#xpTotal')===xpA,'XP restauré : '+xpA);
+await p.reload();await p.waitForTimeout(250);await drain(p);ok(await N(p,'#xpTotal')===xpA,'restauration conservée après rechargement');
+await p.context().close();
+
+console.log('4. Restaurer depuis un fichier');
+p=await page('2026-12-03');await drain(p);
+await p.setInputFiles('#importFile',backupFile);await p.waitForTimeout(200);
+ok((await T(p,'#importZone')).includes('ce fichier'),'fichier lu, confirmation affichée');
+await p.click('#importYes');await drain(p);ok(await N(p,'#xpTotal')===xpA,'progression restaurée depuis le fichier');
+await p.context().close();
+p=await page('2026-12-03');await drain(p);
+const bad='/tmp/claude-0/-home-user/01b000e8-37a8-5611-8cea-831920100418/scratchpad/bad.json';fs.writeFileSync(bad,'{"hello":1}');
+await p.setInputFiles('#importFile',bad);await p.waitForTimeout(200);ok((await T(p,'#toast')).includes('invalide'),'mauvais fichier refusé');
+await p.context().close();
+
+console.log('5. Export dans l\'app Android et dans claude.ai');
+p=await page('2026-12-03',`window.__ex=[];window.AscensionAndroid={sync(){},setReminder(){},exportBackup:(n,j)=>window.__ex.push([n,j])};`+seed(stA));await drain(p);
+await p.click('#exportBtn');const ex=await p.evaluate(()=>window.__ex);
+ok(ex.length===1&&ex[0][0]==='ascension-sauvegarde-2026-12-03.json'&&JSON.parse(ex[0][1]).app==='ascension','Android : fichier transmis au sélecteur « Enregistrer sous »');
+await p.context().close();
+p=await page('2026-12-03',`window.__dl=[];window.claude={use:async n=>n==='downloads'?{save:async o=>window.__dl.push(o)}:null};`+seed(stA));await drain(p);
+await p.click('#exportBtn');await p.waitForTimeout(200);const dlc=await p.evaluate(()=>window.__dl);
+ok(dlc.length===1&&JSON.parse(dlc[0].data).app==='ascension','claude.ai : fichier proposé au téléchargement');
+await p.context().close();
+
+console.log('6. Heure du rappel');
+const mock=`window.__n=[];window.__r=[];let P={notifications:'granted','menu-bar':'granted'};window.claude={use:async n=>n==='desktop'?{install:{state:async()=>'installed'},app:{dock:{setIcon:async()=>({written:true}),setBadge:async()=>true}},window:{setOptions:async()=>{},show:async()=>{}},tray:{set:async()=>true},notification:{show:async o=>window.__n.push(o.body)},permissions:{state:async n=>n?P[n]:P,request:async()=>P,manage:async()=>{}}}:null};window.AscensionAndroid={sync(){},setReminder:(h,m)=>window.__r.push([h,m])};`;
+p=await page('2026-12-03',mock,{hour:'21:00'});await p.waitForTimeout(400);await drain(p);
+ok(await p.$eval('#remindAt',e=>e.value)==='20:00','par défaut : 20 h');
+ok((await p.evaluate(()=>window.__r)).some(r=>r[0]===20&&r[1]===0),'Android reçoit 20 h');
+await p.selectOption('#remindAt','21:30');
+ok((await T(p,'#toast')).includes('21 h 30'),'message « Rappel réglé à 21 h 30 »');
+ok((await p.evaluate(()=>window.__r)).some(r=>r[0]===21&&r[1]===30),'Android reçoit 21 h 30');
+const st6=await save(p);await p.context().close();
+p=await page('2026-12-03',mock.replace("window.__n=[];","window.__n=[];localStorage.removeItem('ascension-remind');")+seed(st6),{hour:'21:00'});await p.waitForTimeout(500);await drain(p);
+ok(!(await p.$eval('#dq',e=>e.classList.contains('warn'))),'à 21 h : pas encore d\'alerte');
+ok((await p.evaluate(()=>window.__n)).length===0,'à 21 h : pas encore de rappel ordinateur');
+await p.context().close();
+p=await page('2026-12-03',mock+seed(st6),{hour:'21:45'});await p.waitForTimeout(500);await drain(p);
+ok(await p.$eval('#dq',e=>e.classList.contains('warn')),'à 21 h 45 : alerte rouge');
+ok((await p.evaluate(()=>window.__n)).length===1,'à 21 h 45 : rappel ordinateur envoyé');
+await p.selectOption('#remindAt','off');
+ok((await p.evaluate(()=>window.__r)).some(r=>r[0]===-1),'désactivé → Android annule le rappel');
+ok(!(await p.$eval('#dq',e=>e.classList.contains('warn'))),'désactivé → plus d\'alerte');
+await p.context().close();
+
+console.log('7. Polices');
+const fontsOk=await (async()=>{const q=await page('2026-12-03');await q.waitForTimeout(600);const r=await q.evaluate(async()=>{await document.fonts.ready;return ['Inter','Chakra Petch','JetBrains Mono'].map(f=>document.fonts.check('16px "'+f+'"'))});await q.context().close();return r})();
+ok(fontsOk.every(Boolean),'les 3 polices sont chargées : '+fontsOk.join(', '));
+console.log('Erreurs JS :',errs.length?errs:'aucune');console.log(`Résultat : ${pass} réussis, ${fail} échoués`);await b.close()})();

@@ -30,3 +30,13 @@ Autre solution : GitHub Pages, en envoyant ces fichiers dans un dépôt public e
 - Mode convalescence : rien d'obligatoire, pénalités et rappels suspendus, série protégée.
   Programme adapté par défaut : dos 2 fois (Back / biceps, Back / triceps) et jambes 1 fois (Legs).
 - Date de départ réglable (« Jour 1 de l'Ascension »), avec prélude si la date est dans le futur.
+
+## Version 1.4
+- Navigation par onglets sur téléphone (Quêtes, Statut, Programme, Réglages) et accueil au premier lancement.
+- Sauvegarde : exporter / importer un fichier ou un code (Réglages). Fais-en une de temps en temps.
+- Heure du rappel réglable (ou désactivée).
+- Icône adaptative Android (dont icône à thème) et polices embarquées (fonctionne entièrement hors ligne).
+
+## Version 1.5
+- Fenêtre Système « Quête quotidienne » à la première ouverture de chaque jour (rouvrable depuis le bandeau).
+- App Android : adresse locale sécurisée pour la sauvegarde, avec récupération automatique de la progression des versions précédentes.
